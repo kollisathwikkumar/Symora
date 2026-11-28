@@ -215,12 +215,12 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col space-y-3.5 text-white">
+    <div className="w-full max-w-4xl mx-auto flex flex-col space-y-3.5 text-neutral-900 dark:text-white transition-colors duration-200">
       {/* Balanced Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-800/80 shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-200 dark:border-neutral-800/80 shrink-0">
         <div className="flex items-center space-x-3">
-          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Symptom Tracker</h1>
-          <div className="h-4 w-px bg-neutral-800 hidden sm:block" />
+          <h1 className="text-xl sm:text-2xl font-bold text-neutral-950 dark:text-white tracking-tight">Symptom Tracker</h1>
+          <div className="h-4 w-px bg-neutral-200 dark:bg-neutral-800 hidden sm:block" />
 
           <PatientHeaderControl
             patients={patients}
@@ -235,7 +235,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
-            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white border border-neutral-200 dark:border-neutral-800 transition-colors shadow-xs"
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
             <span>Dashboard</span>
@@ -244,7 +244,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('history')}
-            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white border border-neutral-200 dark:border-neutral-800 transition-colors shadow-xs"
           >
             <History className="w-3.5 h-3.5" />
             <span>History</span>
@@ -254,15 +254,15 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
 
       {/* Notifications */}
       {successMessage && (
-        <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-700 text-white flex items-center justify-between text-xs sm:text-sm shrink-0">
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-neutral-900 border border-emerald-200 dark:border-neutral-700 text-emerald-900 dark:text-white flex items-center justify-between text-xs sm:text-sm shrink-0 shadow-xs">
           <div className="flex items-center space-x-2.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{successMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setSuccessMessage(null)}
-            className="text-neutral-400 hover:text-white"
+            className="text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
@@ -270,9 +270,9 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
       )}
 
       {formError && (
-        <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-700 text-white flex items-center justify-between text-xs sm:text-sm shrink-0">
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-neutral-900 border border-rose-200 dark:border-neutral-700 text-rose-900 dark:text-white flex items-center justify-between text-xs sm:text-sm shrink-0 shadow-xs">
           <div className="flex items-center space-x-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
             <span>{formError.message}</span>
           </div>
           <div className="flex items-center space-x-2">
@@ -281,7 +281,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                 type="button"
                 onClick={() => handleSubmit()}
                 disabled={submitting}
-                className="px-2.5 py-1 rounded-lg bg-white text-black font-bold text-xs hover:bg-neutral-200"
+                className="px-2.5 py-1 rounded-lg bg-neutral-950 dark:bg-white text-white dark:text-black font-bold text-xs hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors"
               >
                 Retry
               </button>
@@ -289,7 +289,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
             <button
               type="button"
               onClick={() => setFormError(null)}
-              className="text-neutral-400 hover:text-white"
+              className="text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white"
             >
               <X className="w-4 h-4" />
             </button>
@@ -300,25 +300,25 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
       {/* Balanced, In-Between Form Card */}
       <form
         onSubmit={handleSubmit}
-        className="bg-neutral-900/80 rounded-2xl p-6 sm:p-7 border border-neutral-800 shadow-sm flex flex-col space-y-4"
+        className="bg-white dark:bg-neutral-900/80 rounded-2xl p-6 sm:p-7 border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col space-y-4 transition-colors duration-200"
       >
         {/* Field 1: Symptom Description + Voice Input + Translation */}
         <div className="flex flex-col space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="symptom-desc" className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-              Symptom Description <span className="text-white">*</span>
+            <label htmlFor="symptom-desc" className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Symptom Description <span className="text-neutral-900 dark:text-white">*</span>
             </label>
             <div className="flex items-center space-x-2.5">
               <button
                 type="button"
                 onClick={handleTranslate}
                 disabled={translating || !description.trim()}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-neutral-950 hover:bg-neutral-800 text-sky-400 hover:text-sky-300 border border-neutral-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-sky-600 dark:text-sky-400 border border-neutral-200 dark:border-neutral-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
                 title="Translate Indic speech/text (Telugu, Hindi, etc.) to English via IndicTrans2"
               >
                 {translating ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
                     <span>Translating...</span>
                   </>
                 ) : (
@@ -328,7 +328,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                   </>
                 )}
               </button>
-              <span className="text-xs text-neutral-500 font-mono">
+              <span className="text-xs text-neutral-400 dark:text-neutral-500 font-mono">
                 {description.length} / 2000
               </span>
             </div>
@@ -345,7 +345,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                 setFormError(null);
               }}
               placeholder="Describe your symptoms in detail or click the microphone to dictate with SraVaani voice-to-text..."
-              className="w-full h-36 sm:h-44 text-sm sm:text-base p-4 rounded-xl border border-neutral-800 bg-neutral-950 text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-white transition-colors resize-none leading-relaxed pb-12"
+              className="w-full h-36 sm:h-44 text-sm sm:text-base p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors resize-none leading-relaxed pb-12"
             />
 
             <div className="absolute right-3.5 bottom-3.5">
@@ -355,20 +355,20 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
 
           {/* Translation Revert Banner */}
           {originalTranscript && (
-            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-neutral-950 border border-sky-900/50 text-xs text-neutral-300 shadow-xs">
+            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-sky-200 dark:border-sky-900/50 text-xs text-neutral-700 dark:text-neutral-300 shadow-xs">
               <div className="flex items-center space-x-2 min-w-0">
-                <Languages className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span className="font-semibold text-white whitespace-nowrap">
+                <Languages className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span className="font-semibold text-neutral-900 dark:text-white whitespace-nowrap">
                   Translated from {detectedLanguageName || 'Indic'}:
                 </span>
-                <span className="italic text-neutral-400 truncate max-w-sm sm:max-w-md" title={originalTranscript}>
+                <span className="italic text-neutral-500 dark:text-neutral-400 truncate max-w-sm sm:max-w-md" title={originalTranscript}>
                   &ldquo;{originalTranscript}&rdquo;
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleRevertTranslation}
-                className="ml-3 inline-flex items-center space-x-1 text-xs font-semibold text-sky-400 hover:text-sky-300 hover:underline shrink-0"
+                className="ml-3 inline-flex items-center space-x-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 hover:underline shrink-0"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Revert to original</span>
@@ -380,8 +380,8 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         {/* Field 2: Severity Rating (1 to 10) */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-              Severity Rating (1 to 10) <span className="text-white">*</span>
+            <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Severity Rating (1 to 10) <span className="text-neutral-900 dark:text-white">*</span>
             </label>
             <SeverityBadge severity={severity} />
           </div>
@@ -396,8 +396,8 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                   onClick={() => setSeverity(num)}
                   className={`h-11 sm:h-12 rounded-xl text-sm font-bold transition-all ${
                     isSelected
-                      ? 'bg-white text-black shadow-md ring-2 ring-white scale-[1.02]'
-                      : 'bg-neutral-950 hover:bg-neutral-800 text-neutral-300 border border-neutral-800'
+                      ? 'bg-neutral-950 dark:bg-white text-white dark:text-black shadow-md ring-2 ring-neutral-950 dark:ring-white scale-[1.02]'
+                      : 'bg-neutral-100 dark:bg-neutral-950 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800'
                   }`}
                 >
                   {num}
@@ -408,22 +408,22 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         </div>
 
         {/* Field 3: Optional Timestamp & Action Buttons */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-neutral-800/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800/80">
           <div className="flex items-center space-x-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 whitespace-nowrap">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
               Timestamp:
             </label>
             <input
               type="datetime-local"
               value={customTimestamp}
               onChange={(e) => setCustomTimestamp(e.target.value)}
-              className="text-xs px-3 py-1.5 bg-neutral-950 border border-neutral-800 rounded-xl text-white focus:outline-none focus:ring-1 focus:ring-white transition-colors"
+              className="text-xs px-3 py-1.5 bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-xl text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
             />
             {customTimestamp && (
               <button
                 type="button"
                 onClick={() => setCustomTimestamp('')}
-                className="text-xs text-neutral-400 hover:text-white underline font-medium"
+                className="text-xs text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white underline font-medium"
               >
                 Reset
               </button>
@@ -441,7 +441,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                 setFormError(null);
               }}
               disabled={submitting}
-              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -450,7 +450,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center space-x-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white hover:bg-neutral-200 text-black shadow-sm transition-all disabled:opacity-50"
+              className="inline-flex items-center space-x-1.5 px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black shadow-sm transition-all disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{submitting ? 'Saving...' : 'Record Symptom'}</span>

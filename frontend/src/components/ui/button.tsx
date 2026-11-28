@@ -10,15 +10,15 @@ export interface ButtonProps
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", asChild = false, children, ...props }, ref) => {
-    const baseStyles = "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white disabled:pointer-events-none disabled:opacity-50"
+    const baseStyles = "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 dark:focus-visible:ring-white disabled:pointer-events-none disabled:opacity-50"
 
     const variants = {
-      default: "bg-white text-black shadow hover:bg-neutral-200 active:scale-[0.98]",
-      destructive: "bg-neutral-800 text-white shadow-sm hover:bg-neutral-700",
-      outline: "border border-neutral-700 bg-neutral-900 text-white shadow-sm hover:bg-neutral-800",
-      secondary: "bg-neutral-800 text-white shadow-sm hover:bg-neutral-700",
-      ghost: "hover:bg-neutral-800 text-neutral-300 hover:text-white",
-      link: "text-white underline-offset-4 hover:underline p-0 h-auto",
+      default: "bg-neutral-950 text-white dark:bg-white dark:text-black shadow hover:bg-neutral-800 dark:hover:bg-neutral-200 active:scale-[0.98]",
+      destructive: "bg-red-600 dark:bg-neutral-800 text-white shadow-sm hover:bg-red-700 dark:hover:bg-neutral-700",
+      outline: "border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-sm hover:bg-neutral-100 dark:hover:bg-neutral-800",
+      secondary: "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-sm hover:bg-neutral-200 dark:hover:bg-neutral-700",
+      ghost: "hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white",
+      link: "text-neutral-900 dark:text-white underline-offset-4 hover:underline p-0 h-auto",
     }
 
     const sizes = {

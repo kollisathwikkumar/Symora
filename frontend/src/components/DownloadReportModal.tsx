@@ -234,33 +234,33 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 sm:p-6 transition-all"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/85 backdrop-blur-md p-4 sm:p-6 transition-all"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-lg rounded-3xl bg-neutral-950/95 border border-neutral-800/80 shadow-[0_20px_60px_rgba(0,0,0,0.9)] p-6 sm:p-7 text-white space-y-5 overflow-hidden font-outfit">
+      <div className="relative w-full max-w-lg rounded-3xl bg-white dark:bg-neutral-950/95 border border-neutral-200 dark:border-neutral-800/80 shadow-2xl p-6 sm:p-7 text-neutral-900 dark:text-white space-y-5 overflow-hidden font-outfit transition-colors duration-200">
         {/* Subtle Top Ambient Glow Line */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-neutral-700/60 to-transparent" />
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-neutral-300 dark:via-neutral-700/60 to-transparent" />
 
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="space-y-1">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full border border-neutral-800 bg-neutral-900/60 text-[10px] font-semibold tracking-widest uppercase text-neutral-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900/60 text-[10px] font-semibold tracking-widest uppercase text-neutral-600 dark:text-neutral-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-neutral-900 dark:bg-white animate-pulse" />
               <span>Report Export</span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-neutral-950 dark:text-white tracking-tight">
               Download Symptom Notes
             </h3>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Select date range to filter and export clinical notes.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-neutral-400 hover:text-white hover:bg-neutral-900 border border-transparent hover:border-neutral-800 transition-colors"
+            className="rounded-full p-2 text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-900 border border-transparent hover:border-neutral-200 dark:hover:border-neutral-800 transition-colors"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -270,7 +270,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
         {/* Quick Range Presets & Calendar Date Selector */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Timeframe
             </span>
             <div className="flex items-center space-x-1.5">
@@ -291,8 +291,8 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
                     }}
                     className={`rounded-full px-3 py-1 text-xs font-semibold tracking-wide transition-all ${
                       isActive
-                        ? 'bg-white text-black shadow-sm'
-                        : 'bg-neutral-900/60 text-neutral-400 hover:text-white border border-neutral-800/80 hover:border-neutral-700'
+                        ? 'bg-neutral-950 text-white dark:bg-white dark:text-black shadow-sm'
+                        : 'bg-neutral-100 dark:bg-neutral-900/60 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white border border-neutral-200 dark:border-neutral-800/80 hover:border-neutral-300 dark:hover:border-neutral-700'
                     }`}
                   >
                     {preset.label}
@@ -303,7 +303,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
           </div>
 
           {/* Unified Date Range Bar */}
-          <div className="flex items-center space-x-2.5 bg-neutral-900/50 border border-neutral-800/80 rounded-2xl p-2.5 px-3.5">
+          <div className="flex items-center space-x-2.5 bg-neutral-50 dark:bg-neutral-900/50 border border-neutral-200 dark:border-neutral-800/80 rounded-2xl p-2.5 px-3.5">
             <Calendar className="w-4 h-4 text-neutral-400 shrink-0" />
             <div className="flex items-center flex-1 justify-between text-xs font-mono">
               <div className="flex items-center space-x-1.5">
@@ -315,10 +315,10 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
                     setStartDate(e.target.value);
                     setActivePreset(null);
                   }}
-                  className="bg-neutral-950 border border-neutral-800 rounded-lg px-2 py-1 text-white text-xs font-mono focus:outline-none focus:border-white transition-colors cursor-pointer"
+                  className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg px-2 py-1 text-neutral-900 dark:text-white text-xs font-mono focus:outline-none focus:border-neutral-900 dark:focus:border-white transition-colors cursor-pointer"
                 />
               </div>
-              <span className="text-neutral-600 font-bold">→</span>
+              <span className="text-neutral-400 dark:text-neutral-600 font-bold">→</span>
               <div className="flex items-center space-x-1.5">
                 <span className="text-[10px] text-neutral-500 uppercase font-sans font-bold">To</span>
                 <input
@@ -328,7 +328,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
                     setEndDate(e.target.value);
                     setActivePreset(null);
                   }}
-                  className="bg-neutral-950 border border-neutral-800 rounded-lg px-2 py-1 text-white text-xs font-mono focus:outline-none focus:border-white transition-colors cursor-pointer"
+                  className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg px-2 py-1 text-neutral-900 dark:text-white text-xs font-mono focus:outline-none focus:border-neutral-900 dark:focus:border-white transition-colors cursor-pointer"
                 />
               </div>
             </div>
@@ -338,47 +338,47 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
         {/* Filtered Records List */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
               Matching Records
             </span>
-            <span className="text-[11px] font-mono text-neutral-400">
+            <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
               {filteredSymptoms.length} of {symptoms.length} records
             </span>
           </div>
 
-          <div className="max-h-52 overflow-y-auto space-y-2 rounded-2xl border border-neutral-800/80 bg-neutral-900/30 p-3">
+          <div className="max-h-52 overflow-y-auto space-y-2 rounded-2xl border border-neutral-200 dark:border-neutral-800/80 bg-neutral-50/70 dark:bg-neutral-900/30 p-3">
             {loading ? (
-              <div className="flex items-center justify-center py-8 space-x-2 text-neutral-400 text-xs">
-                <RefreshCw className="w-4 h-4 animate-spin text-white" />
+              <div className="flex items-center justify-center py-8 space-x-2 text-neutral-500 dark:text-neutral-400 text-xs">
+                <RefreshCw className="w-4 h-4 animate-spin text-neutral-900 dark:text-white" />
                 <span>Loading symptom records...</span>
               </div>
             ) : error ? (
-              <div className="p-3 text-center text-xs text-rose-400 flex items-center justify-center space-x-1.5">
+              <div className="p-3 text-center text-xs text-rose-500 dark:text-rose-400 flex items-center justify-center space-x-1.5">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             ) : filteredSymptoms.length === 0 ? (
-              <div className="py-8 text-center text-xs text-neutral-500">
+              <div className="py-8 text-center text-xs text-neutral-500 dark:text-neutral-400">
                 No symptom notes recorded between {startDate || 'start'} and {endDate || 'end'}.
               </div>
             ) : (
               filteredSymptoms.map((entry) => (
                 <div
                   key={entry.id}
-                  className="p-3 rounded-xl bg-neutral-950/80 border border-neutral-800/80 space-y-1.5 hover:border-neutral-700 transition-colors"
+                  className="p-3 rounded-xl bg-white dark:bg-neutral-950/80 border border-neutral-200 dark:border-neutral-800/80 space-y-1.5 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors shadow-xs"
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-neutral-400 font-mono text-[11px]">
+                    <span className="text-neutral-500 dark:text-neutral-400 font-mono text-[11px]">
                       {formatDate(entry.timestamp)}
                     </span>
                     <SeverityBadge severity={entry.severity} size="sm" />
                   </div>
-                  <p className="text-xs sm:text-sm text-neutral-200 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed font-normal">
                     {entry.symptom_description}
                   </p>
                   {entry.original_transcript && (
-                    <div className="flex items-center space-x-1.5 text-[11px] text-neutral-400 pt-0.5">
-                      <span className="text-sky-400 font-medium">
+                    <div className="flex items-center space-x-1.5 text-[11px] text-neutral-500 dark:text-neutral-400 pt-0.5">
+                      <span className="text-sky-600 dark:text-sky-400 font-medium">
                         [{getLanguageName(entry.detected_language)}]
                       </span>
                       <span className="italic truncate" title={entry.original_transcript}>
@@ -394,7 +394,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
 
         {/* Format Selector */}
         <div className="flex items-center justify-between pt-1">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
             Format
           </span>
           <div className="flex items-center space-x-2">
@@ -403,8 +403,8 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
               onClick={() => setExportFormat('csv')}
               className={`rounded-full px-3 py-1 text-xs font-semibold tracking-wide transition-all ${
                 exportFormat === 'csv'
-                  ? 'bg-neutral-800 text-white border border-neutral-600'
-                  : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
+                  ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-950 dark:text-white border border-neutral-300 dark:border-neutral-600'
+                  : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800 hover:text-black dark:hover:text-white'
               }`}
             >
               CSV
@@ -414,8 +414,8 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
               onClick={() => setExportFormat('txt')}
               className={`rounded-full px-3 py-1 text-xs font-semibold tracking-wide transition-all ${
                 exportFormat === 'txt'
-                  ? 'bg-neutral-800 text-white border border-neutral-600'
-                  : 'bg-neutral-950 text-neutral-400 border border-neutral-800 hover:text-white'
+                  ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-950 dark:text-white border border-neutral-300 dark:border-neutral-600'
+                  : 'bg-neutral-50 dark:bg-neutral-950 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800 hover:text-black dark:hover:text-white'
               }`}
             >
               Summary (TXT)
@@ -424,11 +424,11 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
         </div>
 
         {/* Footer Actions (Hero Section Pill Button Styling) */}
-        <div className="flex items-center justify-end space-x-3 pt-3 border-t border-neutral-800/80">
+        <div className="flex items-center justify-end space-x-3 pt-3 border-t border-neutral-200 dark:border-neutral-800/80">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white font-semibold text-xs sm:text-sm h-10 px-5 shadow-sm transition-all"
+            className="rounded-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white font-semibold text-xs sm:text-sm h-10 px-5 shadow-xs transition-all"
           >
             Cancel
           </button>
@@ -437,11 +437,11 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
             type="button"
             onClick={handleDownload}
             disabled={filteredSymptoms.length === 0}
-            className="rounded-full bg-white hover:bg-neutral-200 text-black font-bold text-xs sm:text-sm h-10 px-6 shadow-[0_0_25px_rgba(255,255,255,0.18)] inline-flex items-center space-x-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="rounded-full bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black font-bold text-xs sm:text-sm h-10 px-6 shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {downloadSuccess ? (
               <>
-                <Check className="w-4 h-4 text-emerald-600" />
+                <Check className="w-4 h-4 text-emerald-500" />
                 <span>Downloaded</span>
               </>
             ) : (

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { Patient } from '../types';
 import { SymoraWordmark } from './SymoraWordmark';
+import { ThemeToggle } from './ThemeToggle';
 
 export interface NavbarProps {
   currentPage: 'landing' | 'dashboard' | 'form' | 'history';
@@ -51,14 +52,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           : 'opacity-100 translate-y-0'
       }`}
     >
-      {/* Compact, pure black/white floating pill */}
-      <div className="inline-flex items-center gap-5 sm:gap-7 px-5 py-2.5 bg-neutral-950/90 backdrop-blur-xl border border-neutral-800 rounded-full shadow-2xl relative z-10 pointer-events-auto">
+      {/* Compact, floating pill with light & dark mode support */}
+      <div className="inline-flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-2.5 bg-white/90 dark:bg-neutral-950/90 backdrop-blur-xl border border-neutral-200 dark:border-neutral-800 rounded-full shadow-lg dark:shadow-2xl relative z-10 pointer-events-auto transition-colors duration-200">
         
         {/* Left Side: Logo Button */}
         <button
           type="button"
           onClick={() => onNavigate('landing')}
-          className="flex items-center cursor-pointer p-0.5 rounded-full focus:outline-none focus:ring-1 focus:ring-white"
+          className="flex items-center cursor-pointer p-0.5 rounded-full focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-white"
           title="Symora Home"
           aria-label="Symora Home"
         >
@@ -72,13 +73,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             <img
               src="/logo.png"
               alt="Symora Logo"
-              className="w-6 h-6 object-contain filter invert drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]"
+              className="w-6 h-6 object-contain dark:filter dark:invert drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all"
             />
           </motion.div>
         </button>
 
         {/* Center: Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center space-x-7" aria-label="Main Navigation">
+        <nav className="hidden md:flex items-center space-x-6 lg:space-x-7" aria-label="Main Navigation">
           {navItems.map((item) => {
             const isActive = currentPage === item.id;
             return (
@@ -94,8 +95,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => onNavigate(item.id)}
                   className={`text-sm tracking-tight transition-all duration-200 font-medium ${
                     isActive
-                      ? 'text-white font-bold drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]'
-                      : 'text-neutral-400 hover:text-white'
+                      ? 'text-neutral-950 dark:text-white font-bold drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]'
+                      : 'text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'
                   }`}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -114,23 +115,28 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                backendOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
+                backendOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
               }`}
             />
-            <span className="text-neutral-500 text-[10px]">
+            <span className="text-neutral-500 dark:text-neutral-400 text-[10px]">
               {backendOnline ? 'Live' : 'Offline'}
             </span>
           </div>
         )}
 
+        {/* Theme Toggle Button */}
+        <div className="flex items-center pl-0.5">
+          <ThemeToggle size="sm" />
+        </div>
+
         {/* Mobile Menu Button */}
         <motion.button
-          className="md:hidden flex items-center p-1 text-neutral-400 hover:text-white focus:outline-none"
+          className="md:hidden flex items-center p-1 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white focus:outline-none"
           onClick={toggleMenu}
           whileTap={{ scale: 0.9 }}
           aria-label="Toggle navigation menu"
         >
-          {isOpen ? <X className="h-5 w-5 text-white" /> : <Menu className="h-5 w-5 text-white" />}
+          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </motion.button>
       </div>
 
@@ -138,13 +144,13 @@ export const Navbar: React.FC<NavbarProps> = ({
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className="fixed inset-0 bg-black/95 backdrop-blur-2xl z-50 pt-20 px-6 md:hidden pointer-events-auto flex flex-col justify-start text-white"
+            className="fixed inset-0 bg-white/95 dark:bg-black/95 backdrop-blur-2xl z-50 pt-20 px-6 md:hidden pointer-events-auto flex flex-col justify-start text-neutral-900 dark:text-white transition-colors duration-200"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           >
-            <div className="flex items-center justify-between pb-6 border-b border-neutral-800">
+            <div className="flex items-center justify-between pb-6 border-b border-neutral-200 dark:border-neutral-800">
               <button
                 type="button"
                 onClick={() => {
@@ -154,17 +160,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                 className="flex items-center space-x-3 cursor-pointer text-left focus:outline-none"
                 aria-label="Symora Home"
               >
-                <img src="/logo.png" alt="Symora Logo" className="w-8 h-8 object-contain filter invert" />
+                <img src="/logo.png" alt="Symora Logo" className="w-8 h-8 object-contain dark:filter dark:invert" />
                 <SymoraWordmark size="nav" animated={false} />
               </button>
-              <motion.button
-                className="p-2 text-neutral-400 hover:text-white"
-                onClick={toggleMenu}
-                whileTap={{ scale: 0.9 }}
-                aria-label="Close navigation menu"
-              >
-                <X className="h-6 w-6 text-white" />
-              </motion.button>
+              <div className="flex items-center space-x-2">
+                <ThemeToggle size="md" />
+                <motion.button
+                  className="p-2 text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white"
+                  onClick={toggleMenu}
+                  whileTap={{ scale: 0.9 }}
+                  aria-label="Close navigation menu"
+                >
+                  <X className="h-6 w-6" />
+                </motion.button>
+              </div>
             </div>
 
             <div className="flex flex-col space-y-5 pt-8">
@@ -180,8 +189,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <button
                       type="button"
-                      className={`text-lg font-semibold tracking-tight text-left w-full py-2 ${
-                        isActive ? 'text-white font-bold' : 'text-neutral-400 hover:text-white'
+                      className={`text-lg font-semibold tracking-tight text-left w-full py-2 transition-colors ${
+                        isActive
+                          ? 'text-neutral-950 dark:text-white font-bold'
+                          : 'text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'
                       }`}
                       onClick={() => {
                         onNavigate(item.id);

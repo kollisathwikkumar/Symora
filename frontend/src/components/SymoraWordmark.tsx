@@ -58,7 +58,7 @@ export const SymoraWordmark: React.FC<SymoraWordmarkProps> = ({
       </span>
       {animated ? (
         <motion.span
-          className="inline-block origin-bottom cursor-pointer text-white"
+          className="inline-block origin-bottom cursor-pointer text-current"
           initial={{ y: 0 }}
           animate={{ y: '-0.24em' }}
           transition={{
@@ -82,7 +82,7 @@ export const SymoraWordmark: React.FC<SymoraWordmarkProps> = ({
         </motion.span>
       ) : (
         <span
-          className="inline-block origin-bottom text-white"
+          className="inline-block origin-bottom text-current"
           style={{
             transform: 'translateY(-0.24em)',
             marginLeft: '0.015em',
