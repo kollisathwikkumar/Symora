@@ -37,8 +37,12 @@ def get_auth_token(req: TokenRequest):
 
     # Prevent unauthenticated privilege escalation (SYM-VULN-01)
     if role in ("clinician", "admin"):
-        valid_admin_key = getattr(settings, "DEV_AUTH_TOKEN", None)
-        if not req.admin_key or req.admin_key != valid_admin_key:
+        is_dev_env = getattr(settings, "ENVIRONMENT", "development").lower() in ("development", "test", "testing")
+        valid_admin_keys = [settings.JWT_SECRET]
+        if is_dev_env and getattr(settings, "DEV_AUTH_TOKEN", None):
+            valid_admin_keys.append(settings.DEV_AUTH_TOKEN)
+
+        if not req.admin_key or req.admin_key not in valid_admin_keys:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Unauthorized privilege escalation: minting '{role}' token requires valid administrator credentials."

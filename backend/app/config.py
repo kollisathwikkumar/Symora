@@ -35,6 +35,14 @@ class Settings(BaseSettings):
             )
         return v
 
+    @field_validator("DEV_AUTH_TOKEN")
+    @classmethod
+    def validate_dev_token(cls, v: str, info) -> str:
+        env = getattr(info, "data", {}).get("ENVIRONMENT", "development")
+        if env.lower() not in ("development", "test", "testing"):
+            return ""
+        return v
+
     CORS_ORIGINS: Union[List[str], str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

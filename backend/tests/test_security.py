@@ -181,7 +181,7 @@ class TestDeepSecurityRemediations:
         assert "Unauthorized privilege escalation" in res.json()["detail"]
 
     def test_authorized_clinician_token_minting(self, unauthed_client):
-        """SYM-VULN-01: Callers providing valid admin_key can mint clinician token."""
+        """SYM-VULN-01: Callers providing valid admin_key (DEV_AUTH_TOKEN in dev, or JWT_SECRET) can mint clinician token."""
         res = unauthed_client.post(
             "/api/auth/token",
             json={"role": "clinician", "admin_key": settings.DEV_AUTH_TOKEN}
@@ -190,6 +190,26 @@ class TestDeepSecurityRemediations:
         data = res.json()
         assert data["role"] == "clinician"
         assert "access_token" in data
+
+    def test_authorized_clinician_token_minting_with_jwt_secret(self, unauthed_client):
+        """SYM-VULN-01: Callers providing settings.JWT_SECRET as admin_key can mint clinician token."""
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={"role": "clinician", "admin_key": settings.JWT_SECRET}
+        )
+        assert res.status_code == status.HTTP_200_OK
+        data = res.json()
+        assert data["role"] == "clinician"
+        assert "access_token" in data
+
+    def test_dev_auth_token_rejected_for_minting_in_production(self, unauthed_client, monkeypatch):
+        """SYM-VULN-01 & SYM-VULN-02: DEV_AUTH_TOKEN cannot be used to mint clinician token in production."""
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={"role": "clinician", "admin_key": "symora-dev-clinician-secret-token-2026"}
+        )
+        assert res.status_code == status.HTTP_403_FORBIDDEN
 
     def test_patient_token_minting_allowed(self, unauthed_client, test_patient):
         """SYM-VULN-01: Anonymous callers can safely initialize patient session."""
