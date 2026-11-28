@@ -4,10 +4,12 @@ import {
   Filter,
   RefreshCw,
   Clock,
-  AlertCircle
+  AlertCircle,
+  Languages,
 } from 'lucide-react';
 import { apiService } from '../services/api';
 import { Symptom } from '../types';
+import { getLanguageName } from '../lib/languages';
 import { SeverityBadge } from './SeverityBadge';
 
 export interface SymptomHistoryTableProps {
@@ -163,7 +165,18 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
                       {formatDate(entry.timestamp)}
                     </td>
                     <td className="py-3.5 px-5 font-medium text-white leading-relaxed">
-                      {entry.symptom_description}
+                      <div>{entry.symptom_description}</div>
+                      {entry.original_transcript && (
+                        <div className="mt-1 flex items-center space-x-1.5 text-xs text-neutral-400">
+                          <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-neutral-800 text-sky-400 text-[10px] font-semibold tracking-wide">
+                            <Languages className="w-2.5 h-2.5" />
+                            <span>{getLanguageName(entry.detected_language)}</span>
+                          </span>
+                          <span className="italic truncate max-w-sm" title={entry.original_transcript}>
+                            &ldquo;{entry.original_transcript}&rdquo;
+                          </span>
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-5 whitespace-nowrap text-right">
                       <SeverityBadge severity={entry.severity} />

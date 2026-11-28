@@ -1,7 +1,7 @@
 import uuid
 import time
 from datetime import datetime, timezone
-from typing import List
+from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -24,6 +24,25 @@ class SymptomService:
 
         now_utc = datetime.now(timezone.utc)
 
+        desc = symptom_in.symptom_description
+        orig_transcript = symptom_in.original_transcript
+        det_lang = symptom_in.detected_language or "en"
+
+        # Auto-translate Indic descriptions if not already translated
+        if not orig_transcript:
+            try:
+                from app.services.translation_service import TranslationService
+                translator = TranslationService.get_instance()
+                lang_code, _ = translator.detect_indic_language(desc)
+                if lang_code != "eng_Latn":
+                    success, translated, _, _, _ = translator.translate_to_english(desc, src_lang=lang_code)
+                    if success and translated:
+                        orig_transcript = desc
+                        desc = translated
+                        det_lang = lang_code
+            except Exception:
+                pass
+
         # Case 1: Client specified a custom or back-dated timestamp
         if symptom_in.timestamp is not None:
             ts = symptom_in.timestamp
@@ -33,8 +52,10 @@ class SymptomService:
             symptom = Symptom(
                 id=uuid.uuid4(),
                 patient_id=symptom_in.patient_id,
-                symptom_description=symptom_in.symptom_description,
+                symptom_description=desc,
                 severity=symptom_in.severity,
+                original_transcript=orig_transcript,
+                detected_language=det_lang,
                 timestamp=ts,
                 created_at=now_utc,
             )
@@ -60,8 +81,10 @@ class SymptomService:
             symptom = Symptom(
                 id=uuid.uuid4(),
                 patient_id=symptom_in.patient_id,
-                symptom_description=symptom_in.symptom_description,
+                symptom_description=desc,
                 severity=symptom_in.severity,
+                original_transcript=orig_transcript,
+                detected_language=det_lang,
                 timestamp=ts,
                 created_at=ts,
             )

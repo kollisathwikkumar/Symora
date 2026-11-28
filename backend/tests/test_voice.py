@@ -37,3 +37,37 @@ def test_voice_transcribe_valid_wav(client):
     data = response.json()
     assert "success" in data
     assert "transcript" in data
+
+
+def test_voice_translate_telugu(client):
+    payload = {
+        "text": "నాకు చాలా హెడేక్ వచ్చస్తుంది నేను ఏం చెయ్యాలి చెప్పండి"
+    }
+    response = client.post("/api/voice/translate", json=payload)
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert data["success"] is True
+    assert data["detected_language"] == "tel_Telu"
+    assert data["detected_language_name"] == "Telugu"
+    assert "headache" in data["translated_text"].lower()
+
+
+def test_voice_translate_english(client):
+    payload = {
+        "text": "Throbbing headache on left temple"
+    }
+    response = client.post("/api/voice/translate", json=payload)
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert data["success"] is True
+    assert data["detected_language"] == "eng_Latn"
+    assert data["translated_text"] == "Throbbing headache on left temple"
+
+
+def test_voice_translate_empty(client):
+    payload = {"text": "   "}
+    response = client.post("/api/voice/translate", json=payload)
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert data["success"] is True
+    assert data["translated_text"] == ""

@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     Column,
     Text,
+    String,
     Integer,
     DateTime,
     ForeignKey,
@@ -27,6 +28,8 @@ class Symptom(Base):
     )
     symptom_description = Column(Text, nullable=False)
     severity = Column(Integer, nullable=False)
+    original_transcript = Column(Text, nullable=True)
+    detected_language = Column(String(32), nullable=True, default="en")
     timestamp = Column(
         DateTime(timezone=True),
         nullable=False,

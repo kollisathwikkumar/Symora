@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, field_validator
 class SymptomBase(BaseModel):
     symptom_description: str
     severity: int
+    original_transcript: Optional[str] = None
+    detected_language: Optional[str] = None
 
 
 class SymptomCreate(SymptomBase):
@@ -44,6 +46,8 @@ class SymptomResponse(BaseModel):
     severity: int
     timestamp: datetime
     created_at: datetime
+    original_transcript: Optional[str] = None
+    detected_language: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

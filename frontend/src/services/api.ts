@@ -4,6 +4,7 @@ import {
   SymptomCreateInput,
   PatientAnalytics,
   VoiceTranscriptionResult,
+  TranslationResult,
 } from '../types';
 
 const API_BASE = '/api';
@@ -110,5 +111,14 @@ export const apiService = {
       body: formData,
     });
     return handleResponse<VoiceTranscriptionResult>(res);
+  },
+
+  async translateText(text: string, srcLang?: string): Promise<TranslationResult> {
+    const res = await fetch(`${API_BASE}/voice/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, src_lang: srcLang }),
+    });
+    return handleResponse<TranslationResult>(res);
   },
 };

@@ -8,6 +8,8 @@ export interface Symptom {
   id: string;
   patient_id: string;
   symptom_description: string;
+  original_transcript?: string | null;
+  detected_language?: string | null;
   severity: number;
   timestamp: string;
   created_at: string;
@@ -17,6 +19,9 @@ export interface SymptomCreateInput {
   patient_id: string;
   symptom_description: string;
   severity: number;
+  timestamp?: string;
+  original_transcript?: string;
+  detected_language?: string;
 }
 
 export interface DailyAverage {
@@ -46,9 +51,20 @@ export interface PatientAnalytics {
   severity_breakdown?: SeverityBreakdown | null;
 }
 
+export interface TranslationResult {
+  success: boolean;
+  translated_text: string;
+  detected_language: string;
+  detected_language_name: string;
+  original_text: string;
+  message?: string | null;
+}
+
 export interface VoiceTranscriptionResult {
   success: boolean;
   transcript: string;
+  translated_transcript?: string | null;
+  detected_language?: string | null;
   language?: string | null;
   message?: string | null;
 }

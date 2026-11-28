@@ -7,10 +7,13 @@ import {
   LayoutDashboard,
   History,
   UserPlus,
-  X
+  X,
+  Languages,
+  Loader2,
 } from 'lucide-react';
 import { apiService, ApiError } from '../services/api';
-import { Patient, DEFAULT_PATIENT_ID } from '../types';
+import { Patient, DEFAULT_PATIENT_ID, SymptomCreateInput } from '../types';
+import { getLanguageName } from '../lib/languages';
 import { MicrophoneButton } from '../components/MicrophoneButton';
 import { SeverityBadge } from '../components/SeverityBadge';
 import { PatientSelector } from '../components/PatientSelector';
@@ -37,6 +40,10 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
   onRefreshPatients,
 }) => {
   const [description, setDescription] = useState<string>('');
+  const [originalTranscript, setOriginalTranscript] = useState<string | null>(null);
+  const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
+  const [detectedLanguageName, setDetectedLanguageName] = useState<string | null>(null);
+  const [translating, setTranslating] = useState<boolean>(false);
   const [severity, setSeverity] = useState<number>(5);
   const [customTimestamp, setCustomTimestamp] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
@@ -46,13 +53,69 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const handleTranscript = (transcript: string) => {
-    setDescription((prev) => {
-      if (!prev || !prev.trim()) {
-        return transcript;
+  const handleTranslate = async () => {
+    const textToTranslate = description.trim();
+    if (!textToTranslate) return;
+
+    try {
+      setTranslating(true);
+      setFormError(null);
+      const res = await apiService.translateText(textToTranslate);
+      if (res.success) {
+        if (res.detected_language === 'eng_Latn') {
+          setSuccessMessage('Input text is already in English.');
+          setTimeout(() => setSuccessMessage(null), 3000);
+        } else {
+          setOriginalTranscript(textToTranslate);
+          setDetectedLanguage(res.detected_language);
+          setDetectedLanguageName(res.detected_language_name);
+          setDescription(res.translated_text);
+          setSuccessMessage(`Translated from ${res.detected_language_name} to English.`);
+          setTimeout(() => setSuccessMessage(null), 3500);
+        }
       }
-      return `${prev.trim()} ${transcript.trim()}`;
-    });
+    } catch (err: any) {
+      console.error('Translation error:', err);
+      setFormError({
+        title: 'Translation Failed',
+        message: err.message || 'Could not translate Indic text to English.',
+        isRetryable: true,
+      });
+    } finally {
+      setTranslating(false);
+    }
+  };
+
+  const handleRevertTranslation = () => {
+    if (originalTranscript) {
+      setDescription(originalTranscript);
+      setOriginalTranscript(null);
+      setDetectedLanguage(null);
+      setDetectedLanguageName(null);
+    }
+  };
+
+  const handleTranscript = (transcript: string, translatedTranscript?: string | null, detectedLang?: string | null) => {
+    if (translatedTranscript && translatedTranscript !== transcript) {
+      setOriginalTranscript(transcript);
+      setDetectedLanguage(detectedLang || null);
+      setDetectedLanguageName(detectedLang ? getLanguageName(detectedLang) : 'Indic');
+      setDescription((prev) => {
+        if (!prev || !prev.trim()) {
+          return translatedTranscript;
+        }
+        return `${prev.trim()} ${translatedTranscript.trim()}`;
+      });
+      setSuccessMessage(`Voice input auto-translated from ${detectedLang ? getLanguageName(detectedLang) : 'Indic'} to English.`);
+      setTimeout(() => setSuccessMessage(null), 4000);
+    } else {
+      setDescription((prev) => {
+        if (!prev || !prev.trim()) {
+          return transcript;
+        }
+        return `${prev.trim()} ${transcript.trim()}`;
+      });
+    }
     setFormError(null);
   };
 
@@ -85,10 +148,12 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
 
     try {
       setSubmitting(true);
-      const payload: { patient_id: string; symptom_description: string; severity: number; timestamp?: string } = {
+      const payload: SymptomCreateInput = {
         patient_id: selectedPatientId,
         symptom_description: trimmed,
         severity: severity,
+        original_transcript: originalTranscript || undefined,
+        detected_language: detectedLanguage || undefined,
       };
       if (customTimestamp) {
         payload.timestamp = new Date(customTimestamp).toISOString();
@@ -99,6 +164,9 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
       if (res.success) {
         setSuccessMessage('Symptom recorded successfully in the database.');
         setDescription('');
+        setOriginalTranscript(null);
+        setDetectedLanguage(null);
+        setDetectedLanguageName(null);
         setSeverity(5);
         setCustomTimestamp('');
         if (onRefreshPatients) onRefreshPatients();
@@ -260,15 +328,36 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         onSubmit={handleSubmit}
         className="bg-neutral-900/80 rounded-2xl p-6 sm:p-7 border border-neutral-800 shadow-sm flex flex-col space-y-4"
       >
-        {/* Field 1: Symptom Description + Voice Input */}
+        {/* Field 1: Symptom Description + Voice Input + Translation */}
         <div className="flex flex-col space-y-2">
           <div className="flex items-center justify-between">
             <label htmlFor="symptom-desc" className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
               Symptom Description <span className="text-white">*</span>
             </label>
-            <span className="text-xs text-neutral-500 font-mono">
-              {description.length} chars
-            </span>
+            <div className="flex items-center space-x-2.5">
+              <button
+                type="button"
+                onClick={handleTranslate}
+                disabled={translating || !description.trim()}
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-neutral-950 hover:bg-neutral-800 text-sky-400 hover:text-sky-300 border border-neutral-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                title="Translate Indic speech/text (Telugu, Hindi, etc.) to English via IndicTrans2"
+              >
+                {translating ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                    <span>Translating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Languages className="w-3.5 h-3.5" />
+                    <span>Translate to English</span>
+                  </>
+                )}
+              </button>
+              <span className="text-xs text-neutral-500 font-mono">
+                {description.length} chars
+              </span>
+            </div>
           </div>
 
           <div className="relative">
@@ -288,6 +377,29 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
               <MicrophoneButton onTranscript={handleTranscript} />
             </div>
           </div>
+
+          {/* Translation Revert Banner */}
+          {originalTranscript && (
+            <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-neutral-950 border border-sky-900/50 text-xs text-neutral-300 shadow-xs">
+              <div className="flex items-center space-x-2 min-w-0">
+                <Languages className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span className="font-semibold text-white whitespace-nowrap">
+                  Translated from {detectedLanguageName || 'Indic'}:
+                </span>
+                <span className="italic text-neutral-400 truncate max-w-sm sm:max-w-md" title={originalTranscript}>
+                  &ldquo;{originalTranscript}&rdquo;
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleRevertTranslation}
+                className="ml-3 inline-flex items-center space-x-1 text-xs font-semibold text-sky-400 hover:text-sky-300 hover:underline shrink-0"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Revert to original</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Field 2: Severity Rating (1 to 10) */}

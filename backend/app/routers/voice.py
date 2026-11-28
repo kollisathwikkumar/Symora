@@ -1,6 +1,11 @@
 from fastapi import APIRouter, File, UploadFile, status, HTTPException
-from app.schemas.voice import VoiceTranscriptionResponse
+from app.schemas.voice import (
+    VoiceTranscriptionResponse,
+    TranslationRequest,
+    TranslationResponse,
+)
 from app.services.transcription_service import TranscriptionService
+from app.services.translation_service import TranslationService
 
 router = APIRouter(prefix="/voice", tags=["Voice"])
 
@@ -10,9 +15,8 @@ async def transcribe_audio(
     file: UploadFile = File(...)
 ):
     """
-    Transcribe audio recorded from the microphone using the local SraVaani model.
-    Accepts 16kHz WAV or supported audio format.
-    Returns structured transcript and status.
+    Transcribe audio recorded from the microphone using the local SraVaani model,
+    and automatically translate any Indic speech (e.g. Telugu) to English via IndicTrans2.
     """
     if not file:
         raise HTTPException(
@@ -42,15 +46,74 @@ async def transcribe_audio(
                 message=err or "Transcription failed."
             )
 
+        # Run IndicTrans2 translation to English
+        translated_text = transcript
+        lang_code = lang or "eng_Latn"
+        lang_name = "English"
+
+        try:
+            translator = TranslationService.get_instance()
+            t_ok, t_text, t_code, t_name, _ = translator.translate_to_english(transcript)
+            if t_ok and t_text:
+                translated_text = t_text
+                lang_code = t_code
+                lang_name = t_name
+        except Exception:
+            pass
+
         return VoiceTranscriptionResponse(
             success=True,
             transcript=transcript,
-            language=lang,
-            message="Transcription completed successfully."
+            translated_transcript=translated_text,
+            language=lang_code,
+            language_name=lang_name,
+            message="Transcription and translation completed successfully."
         )
     except Exception as e:
         return VoiceTranscriptionResponse(
             success=False,
             transcript="",
             message=f"Server error during voice transcription: {str(e)}"
+        )
+
+
+@router.post("/translate", response_model=TranslationResponse)
+async def translate_text(req: TranslationRequest):
+    """
+    Translate Indic text (e.g. Telugu, Hindi, Tamil) into English using
+    the IndicTrans2 ONNX int8 model (hari31416/indictrans2-indic-en-dist-200M-ONNX-int8).
+    """
+    trimmed = req.text.strip() if req.text else ""
+    if not trimmed:
+        return TranslationResponse(
+            success=True,
+            translated_text="",
+            detected_language="eng_Latn",
+            detected_language_name="English",
+            original_text="",
+            message="No text provided to translate."
+        )
+
+    try:
+        translator = TranslationService.get_instance()
+        success, translated, lang_code, lang_name, err = translator.translate_to_english(
+            trimmed, src_lang=req.src_lang
+        )
+
+        return TranslationResponse(
+            success=success,
+            translated_text=translated,
+            detected_language=lang_code,
+            detected_language_name=lang_name,
+            original_text=trimmed,
+            message=err or "Translation completed successfully."
+        )
+    except Exception as e:
+        return TranslationResponse(
+            success=False,
+            translated_text=trimmed,
+            detected_language="unknown",
+            detected_language_name="Unknown",
+            original_text=trimmed,
+            message=f"Translation error: {str(e)}"
         )

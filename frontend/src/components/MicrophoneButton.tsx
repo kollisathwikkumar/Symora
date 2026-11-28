@@ -5,7 +5,7 @@ import { apiService } from '../services/api';
 import { MicrophoneState } from '../types';
 
 interface MicrophoneButtonProps {
-  onTranscript: (transcript: string) => void;
+  onTranscript: (transcript: string, translatedTranscript?: string | null, detectedLanguage?: string | null) => void;
   disabled?: boolean;
 }
 
@@ -77,7 +77,7 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
       const result = await apiService.transcribeVoice(audioBlob);
 
       if (result.success && result.transcript) {
-        onTranscript(result.transcript);
+        onTranscript(result.transcript, result.translated_transcript, result.detected_language);
         setState('ready');
         setTimeout(() => setState('idle'), 3000);
       } else {
