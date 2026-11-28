@@ -17,6 +17,7 @@ export interface PatientSelectorProps {
   onSelectPatient: (patientId: string) => void;
   onRefreshPatients?: () => void;
   compact?: boolean;
+  userRole?: string;
 }
 
 export const PatientSelector: React.FC<PatientSelectorProps> = ({
@@ -25,6 +26,7 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
   onSelectPatient,
   onRefreshPatients,
   compact = false,
+  userRole,
 }) => {
   const [isCreating, setIsCreating] = useState(false);
   const [isCustomId, setIsCustomId] = useState(false);
@@ -33,6 +35,9 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [creatingLoading, setCreatingLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const activeRole = userRole || apiService.getUserRole();
+  const isClinicianOrAdminSession = activeRole === 'clinician' || activeRole === 'admin';
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId);
 
@@ -69,6 +74,10 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
 
   const handleApplyCustomId = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isClinicianOrAdminSession) {
+      setActionError('Arbitrary patient ID selection requires clinician or admin privileges.');
+      return;
+    }
     const trimmed = customIdInput.trim();
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(trimmed)) {
@@ -88,7 +97,9 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
           value={selectedPatientId}
           onChange={(e) => {
             if (e.target.value === '__custom__') {
-              setIsCustomId(true);
+              if (isClinicianOrAdminSession) {
+                setIsCustomId(true);
+              }
             } else if (e.target.value === '__new__') {
               setIsCreating(true);
             } else {
@@ -104,10 +115,14 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
           ))}
           {!patients.some((p) => p.id === selectedPatientId) && (
             <option value={selectedPatientId} className="bg-neutral-950 text-white">
-              Custom ID ({selectedPatientId.slice(0, 8)}...{selectedPatientId.slice(-4)})
+              {isClinicianOrAdminSession
+                ? `Custom ID (${selectedPatientId.slice(0, 8)}...${selectedPatientId.slice(-4)})`
+                : `${selectedPatientId.slice(0, 8)}...`}
             </option>
           )}
-          <option value="__custom__" className="bg-neutral-950 text-white">Custom Patient ID...</option>
+          {isClinicianOrAdminSession && (
+            <option value="__custom__" className="bg-neutral-950 text-white">Custom Patient ID...</option>
+          )}
           <option value="__new__" className="bg-neutral-950 text-white">New Patient...</option>
         </select>
       </div>
@@ -127,22 +142,24 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
           </div>
 
           <div className="flex items-center space-x-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setIsCreating(false);
-                setIsCustomId(!isCustomId);
-                setActionError(null);
-              }}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1 ${
-                isCustomId
-                  ? 'bg-neutral-700 text-white border border-neutral-600'
-                  : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800 hover:text-white'
-              }`}
-            >
-              <Hash className="w-3 h-3" />
-              <span>Custom ID</span>
-            </button>
+            {isClinicianOrAdminSession && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCreating(false);
+                  setIsCustomId(!isCustomId);
+                  setActionError(null);
+                }}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1 ${
+                  isCustomId
+                    ? 'bg-neutral-700 text-white border border-neutral-600'
+                    : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800 hover:text-white'
+                }`}
+              >
+                <Hash className="w-3 h-3" />
+                <span>Custom ID</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -220,8 +237,8 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
         </div>
       )}
 
-      {/* Custom ID Form */}
-      {isCustomId && (
+      {/* Custom ID Form - only shown for clinician or admin sessions */}
+      {isClinicianOrAdminSession && isCustomId && (
         <form onSubmit={handleApplyCustomId} className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-xl space-y-2.5">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold text-white flex items-center space-x-1.5">
@@ -298,6 +315,7 @@ export interface PatientHeaderControlProps {
   selectedPatientId: string;
   onSelectPatient: (patientId: string) => void;
   onRefreshPatients?: () => void;
+  userRole?: string;
 }
 
 export const PatientHeaderControl: React.FC<PatientHeaderControlProps> = ({
@@ -305,6 +323,7 @@ export const PatientHeaderControl: React.FC<PatientHeaderControlProps> = ({
   selectedPatientId,
   onSelectPatient,
   onRefreshPatients,
+  userRole,
 }) => {
   const [showModal, setShowModal] = useState(false);
 
@@ -371,6 +390,7 @@ export const PatientHeaderControl: React.FC<PatientHeaderControlProps> = ({
                 setShowModal(false);
               }}
               onRefreshPatients={onRefreshPatients}
+              userRole={userRole}
             />
           </div>
         </div>

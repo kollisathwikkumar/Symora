@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class VoiceTranscriptionResponse(BaseModel):
@@ -13,8 +13,17 @@ class VoiceTranscriptionResponse(BaseModel):
 
 
 class TranslationRequest(BaseModel):
-    text: str
-    src_lang: Optional[str] = None
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=5000,
+        description="Text to translate (max 5,000 characters)"
+    )
+    src_lang: Optional[str] = Field(
+        None,
+        pattern=r"^(auto|[a-z]{3}_[A-Z][a-z]{3})$",
+        description="Source Indic language code (e.g. 'tel_Telu', 'hin_Deva') or 'auto' (SYM-VULN-12)"
+    )
 
 
 class TranslationResponse(BaseModel):

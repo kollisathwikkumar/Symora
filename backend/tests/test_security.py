@@ -137,7 +137,7 @@ class TestSecurityAudioValidation:
 
 
 class TestSecurityHttpHeadersAndCors:
-    """SYM-SEC-05 & SYM-SEC-08: Security Headers and CORS Hygiene Tests."""
+    """SYM-SEC-05 & SYM-SEC-08, SYM-VULN-13: Security Headers and CORS Hygiene Tests."""
 
     def test_security_headers_present_on_response(self, client):
         res = client.get("/health")
@@ -147,6 +147,8 @@ class TestSecurityHttpHeadersAndCors:
         assert headers.get("X-Frame-Options") == "DENY"
         assert headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
         assert "microphone=(self)" in headers.get("Permissions-Policy", "")
+        assert "max-age=31536000" in headers.get("Strict-Transport-Security", "")
+        assert "default-src 'self'" in headers.get("Content-Security-Policy", "")
 
 
 class TestSecurityInputValidation:
@@ -164,3 +166,87 @@ class TestSecurityInputValidation:
         )
         assert res.status_code in (422, status.HTTP_422_UNPROCESSABLE_ENTITY)
         assert res.json()["success"] is False
+
+
+class TestDeepSecurityRemediations:
+    """Targeted regression tests for SYM-VULN-01 through SYM-VULN-13."""
+
+    def test_unauthenticated_clinician_token_minting_forbidden(self, unauthed_client):
+        """SYM-VULN-01: Anonymous users cannot mint clinician tokens without valid admin key."""
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={"role": "clinician"}
+        )
+        assert res.status_code == status.HTTP_403_FORBIDDEN
+        assert "Unauthorized privilege escalation" in res.json()["detail"]
+
+    def test_authorized_clinician_token_minting(self, unauthed_client):
+        """SYM-VULN-01: Callers providing valid admin_key can mint clinician token."""
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={"role": "clinician", "admin_key": settings.DEV_AUTH_TOKEN}
+        )
+        assert res.status_code == status.HTTP_200_OK
+        data = res.json()
+        assert data["role"] == "clinician"
+        assert "access_token" in data
+
+    def test_patient_token_minting_allowed(self, unauthed_client, test_patient):
+        """SYM-VULN-01: Anonymous callers can safely initialize patient session."""
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={"role": "patient", "patient_id": str(test_patient.id)}
+        )
+        assert res.status_code == status.HTTP_200_OK
+        data = res.json()
+        assert data["role"] == "patient"
+        assert data["patient_id"] == str(test_patient.id)
+
+    def test_dev_tokens_rejected_in_production(self, unauthed_client, monkeypatch):
+        """SYM-VULN-02: Hardcoded dev tokens are rejected when ENVIRONMENT != development."""
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        res = unauthed_client.get(
+            "/api/patients",
+            headers={"Authorization": "Bearer dev-clinician-token"}
+        )
+        assert res.status_code == status.HTTP_401_UNAUTHORIZED
+
+    def test_patient_user_cannot_create_patient_profile(self, unauthed_client, test_patient):
+        """SYM-VULN-09: Patient users are forbidden from registering patient profiles."""
+        patient_token = create_access_token(
+            user_id=test_patient.id,
+            role="patient",
+            patient_id=test_patient.id
+        )
+        res = unauthed_client.post(
+            "/api/patients",
+            headers={"Authorization": f"Bearer {patient_token}"},
+            json={"name": "Attacker Injected Patient"}
+        )
+        assert res.status_code == status.HTTP_403_FORBIDDEN
+        assert "Only clinicians and administrators may register new patient profiles" in res.json()["detail"]
+
+    def test_invalid_src_lang_rejected_on_translate(self, client):
+        """SYM-VULN-12: Unvalidated language code format is rejected with HTTP 422."""
+        res = client.post(
+            "/api/voice/translate",
+            json={"text": "Hello world", "src_lang": "invalid_malformed_lang_code_123"}
+        )
+        assert res.status_code in (422, status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+    def test_rate_limiter_throttles_excessive_transcribe_requests(self, client):
+        """SYM-VULN-06: Rapid transcribe calls trigger HTTP 429 Too Many Requests."""
+        wav_bytes = create_test_wav_bytes(duration_sec=0.2)
+        # Threshold for transcribe is 10 requests per minute
+        hit_429 = False
+        for _ in range(15):
+            res = client.post(
+                "/api/voice/transcribe",
+                files={"file": ("sample.wav", wav_bytes, "audio/wav")}
+            )
+            if res.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+                hit_429 = True
+                assert "Too many requests" in res.json()["message"]
+                assert "Retry-After" in res.headers
+                break
+        assert hit_429 is True

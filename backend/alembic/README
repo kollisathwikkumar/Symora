@@ -1,1 +1,16 @@
-Generic single-database configuration.
+# Symora Alembic Migrations
+
+This directory contains Alembic database migration scripts for Symora.
+
+## Supabase PostgreSQL & Row Level Security (RLS) Notice (SYM-VULN-10)
+
+When targeting PostgreSQL / Supabase databases, ensure Row Level Security is enabled on all tables containing Protected Health Information (PHI).
+
+Refer to [`docs/SUPABASE_SETUP.md`](../../docs/SUPABASE_SETUP.md) for the complete SQL schema and policies:
+- Enable RLS: `ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;` and `ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;`
+- Revoke public anonymous access: `REVOKE ALL ON TABLE public.patients FROM anon;` and `REVOKE ALL ON TABLE public.symptoms FROM anon;`
+- Apply tenant-isolation policies:
+  - `Patients isolated select`
+  - `Clinicians full access`
+  - `Symptoms isolated select`
+  - `Symptoms authenticated insert`

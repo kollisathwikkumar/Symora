@@ -1,5 +1,6 @@
 import io
 import os
+import tempfile
 import logging
 import soundfile as sf
 from fastapi import APIRouter, File, UploadFile, Depends, status, HTTPException
@@ -26,9 +27,9 @@ ALLOWED_AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".
 def validate_audio_container_and_duration(content: bytes, filename: str) -> float:
     """
     Validate audio container signature (magic bytes) and duration to guard against
-    decompression bombs and corrupt memory allocation (SYM-SEC-04).
+    decompression bombs and corrupt memory allocation (SYM-SEC-04, SYM-VULN-07).
     """
-    if len(content) < 12:
+    if len(content) < 8:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid audio payload: file too small to contain valid audio container headers."
@@ -37,7 +38,7 @@ def validate_audio_container_and_duration(content: bytes, filename: str) -> floa
     # 1. Magic byte verification
     is_valid_magic = False
     # WAV: RIFF....WAVE
-    if content[:4] == b"RIFF" and content[8:12] == b"WAVE":
+    if content[:4] == b"RIFF" and len(content) >= 12 and content[8:12] == b"WAVE":
         is_valid_magic = True
     # MP3: ID3 or frame sync
     elif content[:3] == b"ID3" or (content[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xfa")):
@@ -50,6 +51,12 @@ def validate_audio_container_and_duration(content: bytes, filename: str) -> floa
         is_valid_magic = True
     # WebM / MKV
     elif content[:4] == b"\x1a\x45\xdf\xa3":
+        is_valid_magic = True
+    # AAC: ADTS frame sync
+    elif content[:2] in (b"\xff\xf1", b"\xff\xf9"):
+        is_valid_magic = True
+    # M4A / MP4: ftyp or moov box
+    elif len(content) >= 8 and (content[4:8] in (b"ftyp", b"moov")):
         is_valid_magic = True
 
     if not is_valid_magic:
@@ -71,9 +78,16 @@ def validate_audio_container_and_duration(content: bytes, filename: str) -> floa
     except HTTPException:
         raise
     except Exception as e:
-        # Fallback for formats not supported by libsndfile build (e.g. some webm codecs)
+        # WebM duration fallback: enforce strict ceiling to prevent hours-long decompression bomb (SYM-VULN-07)
         if content[:4] == b"\x1a\x45\xdf\xa3":
+            MAX_SAFE_WEBM_BYTES = 4 * 1024 * 1024  # 4MB (~150s at speech bitrates)
+            if len(content) > MAX_SAFE_WEBM_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Audio duration check: WebM audio payload exceeds the 90-second duration threshold."
+                )
             return 0.0
+
         logger.warning(f"Audio container parsing error: {e}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -89,7 +103,7 @@ async def transcribe_audio(
     """
     Transcribe audio recorded from the microphone using the local SraVaani model,
     and automatically translate any Indic speech (e.g. Telugu) to English via IndicTrans2.
-    Includes security validation for file size, MIME type, magic bytes, and duration threshold.
+    Streams directly to disk to prevent memory exhaustion (SYM-VULN-08).
     """
     if not file:
         raise HTTPException(
@@ -100,7 +114,7 @@ async def transcribe_audio(
     # Sanitize and validate file extension
     raw_filename = file.filename or "audio.wav"
     safe_filename = os.path.basename(raw_filename)
-    ext = os.path.splitext(safe_filename)[1].lower()
+    ext = os.path.splitext(safe_filename)[1].lower() or ".wav"
 
     if ext and ext not in ALLOWED_AUDIO_EXTENSIONS:
         raise HTTPException(
@@ -115,11 +129,14 @@ async def transcribe_audio(
             detail=f"Invalid content type '{file.content_type}'. Must be a valid audio MIME type."
         )
 
+    tmp_file = tempfile.NamedTemporaryFile(suffix=ext, delete=False)
+    tmp_path = tmp_file.name
+
     try:
-        # Stream read in chunks to guard against memory exhaustion
-        chunks = []
+        # Stream read directly to temporary disk file in 64KB chunks to prevent heap spikes (SYM-VULN-08)
         total_size = 0
-        chunk_size = 1024 * 1024  # 1MB chunks
+        chunk_size = 64 * 1024
+        header_sample = bytearray()
 
         while True:
             chunk = await file.read(chunk_size)
@@ -131,24 +148,37 @@ async def transcribe_audio(
                     status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                     detail=f"Audio file exceeds maximum size limit of {MAX_AUDIO_FILE_SIZE // (1024 * 1024)}MB."
                 )
-            chunks.append(chunk)
+            if len(header_sample) < 65536:
+                header_sample.extend(chunk[: 65536 - len(header_sample)])
+            tmp_file.write(chunk)
 
-        content = b"".join(chunks)
-        if len(content) == 0:
+        tmp_file.flush()
+        tmp_file.close()
+
+        if total_size == 0:
             return VoiceTranscriptionResponse(
                 success=False,
                 transcript="",
                 message="Audio file is empty."
             )
 
-        # Inspect audio magic bytes and duration threshold (SYM-SEC-04)
-        validate_audio_container_and_duration(content, safe_filename)
+        # Inspect audio container magic bytes and duration threshold (SYM-SEC-04, SYM-VULN-07)
+        try:
+            with sf.SoundFile(tmp_path) as snd:
+                duration_sec = float(len(snd)) / float(snd.samplerate)
+                if duration_sec > MAX_AUDIO_DURATION_SECONDS:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Audio duration of {duration_sec:.1f} seconds exceeds maximum allowed threshold of {int(MAX_AUDIO_DURATION_SECONDS)} seconds."
+                    )
+        except HTTPException:
+            raise
+        except Exception:
+            # Fallback to header inspection
+            validate_audio_container_and_duration(bytes(header_sample), safe_filename)
 
         service = TranscriptionService.get_instance()
-        success, transcript, lang, err = service.transcribe_audio_bytes(
-            audio_bytes=content,
-            filename=safe_filename
-        )
+        success, transcript, lang, err = service.transcribe_audio_file(tmp_path)
 
         if not success:
             return VoiceTranscriptionResponse(
@@ -192,6 +222,12 @@ async def transcribe_audio(
             transcript="",
             message="An internal server error occurred while processing audio. Please retry."
         )
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
 
 
 @router.post("/translate", response_model=TranslationResponse)

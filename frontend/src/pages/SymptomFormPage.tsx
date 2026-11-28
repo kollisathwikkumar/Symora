@@ -99,19 +99,17 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
       setDetectedLanguage(detectedLang || null);
       setDetectedLanguageName(detectedLang ? getLanguageName(detectedLang) : 'Indic');
       setDescription((prev) => {
-        if (!prev || !prev.trim()) {
-          return translatedTranscript;
-        }
-        return `${prev.trim()} ${translatedTranscript.trim()}`;
+        const textToAppend = translatedTranscript.trim();
+        const combined = !prev || !prev.trim() ? textToAppend : `${prev.trim()} ${textToAppend}`;
+        return combined.slice(0, 2000);
       });
       setSuccessMessage(`Voice input auto-translated from ${detectedLang ? getLanguageName(detectedLang) : 'Indic'} to English.`);
       setTimeout(() => setSuccessMessage(null), 4000);
     } else {
       setDescription((prev) => {
-        if (!prev || !prev.trim()) {
-          return transcript;
-        }
-        return `${prev.trim()} ${transcript.trim()}`;
+        const textToAppend = transcript.trim();
+        const combined = !prev || !prev.trim() ? textToAppend : `${prev.trim()} ${textToAppend}`;
+        return combined.slice(0, 2000);
       });
     }
     setFormError(null);
@@ -132,6 +130,15 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         isRetryable: false,
       });
       textareaRef.current?.focus();
+      return;
+    }
+
+    if (trimmed.length > 2000) {
+      setFormError({
+        title: 'Validation Error',
+        message: 'Symptom description exceeds maximum limit of 2000 characters.',
+        isRetryable: false,
+      });
       return;
     }
 
@@ -322,7 +329,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                 )}
               </button>
               <span className="text-xs text-neutral-500 font-mono">
-                {description.length} chars
+                {description.length} / 2000
               </span>
             </div>
           </div>
@@ -332,6 +339,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
               id="symptom-desc"
               ref={textareaRef}
               value={description}
+              maxLength={2000}
               onChange={(e) => {
                 setDescription(e.target.value);
                 setFormError(null);

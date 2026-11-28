@@ -10,9 +10,10 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 class TokenRequest(BaseModel):
-    role: str = Field(default="clinician", description="Requested role: 'clinician' or 'patient'")
+    role: str = Field(default="patient", description="Requested role: 'patient', 'clinician', or 'admin'")
     patient_id: Optional[uuid.UUID] = Field(default=None, description="Optional bound patient UUID")
     user_id: Optional[uuid.UUID] = Field(default=None, description="Optional user UUID")
+    admin_key: Optional[str] = Field(default=None, description="Administrator key required for clinician/admin roles")
 
 
 class TokenResponse(BaseModel):
@@ -27,14 +28,23 @@ class TokenResponse(BaseModel):
 def get_auth_token(req: TokenRequest):
     """
     Issue a signed JWT authentication token for clinician or patient sessions.
-    Used for local application authentication and Supabase bridge.
+    Requires administrator key for elevated roles (clinician/admin) to prevent privilege escalation (SYM-VULN-01).
     """
     default_patient_uuid = uuid.UUID(settings.DEFAULT_PATIENT_ID)
-    uid = req.user_id or default_patient_uuid
-    role = req.role.lower()
+    role = req.role.lower().strip()
     if role not in ("clinician", "patient", "admin"):
-        role = "clinician"
+        role = "patient"
 
+    # Prevent unauthenticated privilege escalation (SYM-VULN-01)
+    if role in ("clinician", "admin"):
+        valid_admin_key = getattr(settings, "DEV_AUTH_TOKEN", None)
+        if not req.admin_key or req.admin_key != valid_admin_key:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Unauthorized privilege escalation: minting '{role}' token requires valid administrator credentials."
+            )
+
+    uid = req.user_id or default_patient_uuid
     patient_id = req.patient_id or default_patient_uuid if role == "patient" else None
 
     token = create_access_token(

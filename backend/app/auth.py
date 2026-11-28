@@ -65,25 +65,36 @@ def get_current_user(
 
     token = credentials.credentials.strip()
 
-    # Support development and testing tokens
-    dev_token = getattr(settings, "DEV_AUTH_TOKEN", "symora-dev-clinician-secret-token-2026")
-    if token == dev_token or token == "dev-clinician-token":
-        default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
-        return AuthenticatedUser(
-            user_id=default_id,
-            role="clinician",
-            patient_id=default_id,
-            email="clinician@symora.health"
-        )
+    # Support development and testing tokens strictly in development/test environments (SYM-VULN-02)
+    is_dev_env = getattr(settings, "ENVIRONMENT", "development").lower() in ("development", "test", "testing")
+    if is_dev_env:
+        dev_token = getattr(settings, "DEV_AUTH_TOKEN", None)
+        if dev_token and token == dev_token:
+            default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
+            return AuthenticatedUser(
+                user_id=default_id,
+                role="clinician",
+                patient_id=default_id,
+                email="clinician@symora.health"
+            )
 
-    if token == "dev-patient-token":
-        default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
-        return AuthenticatedUser(
-            user_id=default_id,
-            role="patient",
-            patient_id=default_id,
-            email="patient@symora.health"
-        )
+        if token == "dev-clinician-token":
+            default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
+            return AuthenticatedUser(
+                user_id=default_id,
+                role="clinician",
+                patient_id=default_id,
+                email="clinician@symora.health"
+            )
+
+        if token == "dev-patient-token":
+            default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
+            return AuthenticatedUser(
+                user_id=default_id,
+                role="patient",
+                patient_id=default_id,
+                email="patient@symora.health"
+            )
 
     # Decode and verify JWT
     try:

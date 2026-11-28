@@ -33,7 +33,11 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
-    loadPatients();
+    const initApp = async () => {
+      await apiService.ensureAuthToken();
+      await loadPatients();
+    };
+    initApp();
   }, []);
 
   const navigate = (page: Page) => {

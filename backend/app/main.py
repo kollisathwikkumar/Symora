@@ -12,6 +12,7 @@ from app.database import engine, Base, SessionLocal
 from app.database_init import init_default_data
 from app.routers import patients, symptoms, analytics, voice, auth
 from app.services.transcription_service import TranscriptionService
+from app.rate_limiter import RateLimitMiddleware
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Standard HTTP Security Headers Middleware (SYM-SEC-05)
+# Standard HTTP Security Headers Middleware (SYM-SEC-05, SYM-VULN-13)
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -60,7 +61,15 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(self)"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none';"
+    )
     return response
+
+# Rate Limiting Middleware (SYM-VULN-06)
+app.add_middleware(RateLimitMiddleware)
 
 origins = settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [
     "http://localhost:5173",
@@ -104,6 +113,18 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
             "success": False,
             "message": msg,
             "details": clean_errors
+        }
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled server error on {request.method} {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "success": False,
+            "message": "An internal server error occurred. Please contact system support."
         }
     )
 

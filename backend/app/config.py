@@ -24,6 +24,17 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     ENVIRONMENT: str = "development"
 
+    @field_validator("JWT_SECRET")
+    @classmethod
+    def validate_jwt_secret(cls, v: str, info) -> str:
+        env = getattr(info, "data", {}).get("ENVIRONMENT", "development")
+        if env.lower() not in ("development", "test", "testing") and v == "symora-secure-jwt-secret-key-change-in-production-2026":
+            raise ValueError(
+                "CRITICAL SECURITY ERROR: Insecure default JWT_SECRET detected in non-development environment. "
+                "You must configure a strong, unique JWT_SECRET in production."
+            )
+        return v
+
     CORS_ORIGINS: Union[List[str], str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

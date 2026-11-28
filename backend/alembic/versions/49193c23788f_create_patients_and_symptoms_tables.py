@@ -45,6 +45,24 @@ def upgrade() -> None:
     op.create_index(op.f('ix_symptoms_timestamp'), 'symptoms', ['timestamp'], unique=False)
     # ### end Alembic commands ###
 
+    # ### SYM-VULN-10: Row Level Security (RLS) Instructions for PostgreSQL / Supabase ###
+    # When migrating or provisioning on PostgreSQL (such as Supabase):
+    # 1. Enable RLS on both tables:
+    #      ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
+    #      ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;
+    # 2. Revoke anonymous access from PostgREST:
+    #      REVOKE ALL ON TABLE public.patients FROM anon;
+    #      REVOKE ALL ON TABLE public.symptoms FROM anon;
+    # 3. Configure RLS Policies as detailed in docs/SUPABASE_SETUP.md:
+    #      - "Patients isolated select"
+    #      - "Clinicians full access"
+    #      - "Symptoms isolated select"
+    #      - "Symptoms authenticated insert"
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.execute("ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;")
+        op.execute("ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;")
+
 
 def downgrade() -> None:
     """Downgrade schema."""

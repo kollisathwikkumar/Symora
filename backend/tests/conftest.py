@@ -23,6 +23,17 @@ test_engine = create_engine(
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
 
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    """Ensure each test runs with a clean rate limiter state."""
+    from app.rate_limiter import limiter
+    with limiter._lock:
+        limiter._requests.clear()
+    yield
+    with limiter._lock:
+        limiter._requests.clear()
+
+
 @pytest.fixture(scope="function")
 def db_session():
     Base.metadata.create_all(bind=test_engine)

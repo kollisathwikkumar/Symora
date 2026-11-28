@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS public.symptoms (
     severity INTEGER NOT NULL,
     timestamp TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    original_transcript TEXT,
+    detected_language VARCHAR(32) DEFAULT 'en',
     CONSTRAINT check_severity_range CHECK (severity >= 1 AND severity <= 10),
     CONSTRAINT check_description_non_empty CHECK (length(trim(symptom_description)) > 0),
     CONSTRAINT uq_patient_timestamp UNIQUE (patient_id, timestamp)
@@ -65,7 +67,38 @@ CREATE INDEX IF NOT EXISTS idx_symptoms_patient_timestamp ON public.symptoms (pa
 CREATE INDEX IF NOT EXISTS ix_symptoms_patient_id ON public.symptoms (patient_id);
 CREATE INDEX IF NOT EXISTS ix_symptoms_timestamp ON public.symptoms (timestamp);
 
--- 4. Initialize Default Patient
+-- 4. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
+ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;
+
+-- 5. Revoke Public Anon Access
+-- Prohibit anonymous PostgREST access via the public anon key to protect PHI
+REVOKE ALL ON TABLE public.patients FROM anon;
+REVOKE ALL ON TABLE public.symptoms FROM anon;
+
+-- 6. Implement Comprehensive Row Level Security (RLS) Policies
+-- Patient isolation policy: Patient reads own record; Clinician/Admin/Service Role reads all
+CREATE POLICY "Patients isolated select" ON public.patients
+    FOR SELECT TO authenticated
+    USING (id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+
+-- Clinician/Admin manage policy: Clinicians, Admins, and Service Role have full CRUD access
+CREATE POLICY "Clinicians full access" ON public.patients
+    FOR ALL TO authenticated
+    USING (auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
+    WITH CHECK (auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+
+-- Symptoms isolation policy: Patient reads own symptoms; Clinician/Admin/Service Role reads all
+CREATE POLICY "Symptoms isolated select" ON public.symptoms
+    FOR SELECT TO authenticated
+    USING (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+
+-- Symptoms insert policy: Patient inserts for self; Clinician/Admin/Service Role inserts for any
+CREATE POLICY "Symptoms authenticated insert" ON public.symptoms
+    FOR INSERT TO authenticated
+    WITH CHECK (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+
+-- 7. Initialize Default Patient
 INSERT INTO public.patients (id, name, created_at)
 VALUES (
     '00000000-0000-0000-0000-000000000001',
@@ -77,7 +110,61 @@ ON CONFLICT (id) DO NOTHING;
 
 ---
 
-## 3. Connecting the Backend to Supabase
+## 3. Row Level Security (RLS) Architecture & Threat Mitigation (SYM-VULN-10)
+
+### Threat Vector Overview
+By default in Supabase, PostgREST auto-exposes all tables in the `public` schema over HTTP REST endpoints. If tables lack Row Level Security (RLS), anyone possessing the client-side `anon` key (embedded in web client bundles) can directly query `GET /rest/v1/patients` or `GET /rest/v1/symptoms` without passing through the backend API or JWT verification checks. In a healthcare system handling Protected Health Information (PHI), this constitutes a critical data leak vulnerability.
+
+### Security Controls Implemented
+
+1. **Mandatory Table RLS Activation:**
+   ```sql
+   ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
+   ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;
+   ```
+   Ensures that PostgreSQL default-deny semantics apply to all queries. Unless an explicit permissive policy matches, queries return zero rows or fail.
+
+2. **Explicit Revocation of Anonymous (`anon`) Access:**
+   ```sql
+   REVOKE ALL ON TABLE public.patients FROM anon;
+   REVOKE ALL ON TABLE public.symptoms FROM anon;
+   ```
+   PostgREST maps unauthenticated requests and requests bearing the public anon key to PostgreSQL's `anon` database role. Revoking all permissions prevents unauthenticated callers from reading, inserting, updating, or deleting patient health records through PostgREST.
+
+3. **Patient & Clinician Isolation Policies:**
+   - **`Patients isolated select`**:
+     ```sql
+     CREATE POLICY "Patients isolated select" ON public.patients
+         FOR SELECT TO authenticated
+         USING (id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+     ```
+     Limits patient record queries so regular authenticated patients can only inspect their own profile (`id = auth.uid()`), while authorized clinicians, administrators, and backend service accounts retain necessary clinical visibility.
+   - **`Clinicians full access`**:
+     ```sql
+     CREATE POLICY "Clinicians full access" ON public.patients
+         FOR ALL TO authenticated
+         USING (auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
+         WITH CHECK (auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+     ```
+     Grants clinicians and admins full management rights to register and update patient records.
+   - **`Symptoms isolated select`**:
+     ```sql
+     CREATE POLICY "Symptoms isolated select" ON public.symptoms
+         FOR SELECT TO authenticated
+         USING (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+     ```
+     Prevents BOLA / IDOR attacks by verifying that a patient user can only read symptom logs where `patient_id` matches their own verified JWT UID.
+   - **`Symptoms authenticated insert`**:
+     ```sql
+     CREATE POLICY "Symptoms authenticated insert" ON public.symptoms
+         FOR INSERT TO authenticated
+         WITH CHECK (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+     ```
+     Guarantees that patients cannot inject symptom observations under another patient's account ID.
+
+---
+
+## 4. Connecting the Backend to Supabase
 
 1. Open your **Supabase Dashboard** -> **Project Settings** -> **Database**.
 2. Locate the **Connection String** section and copy the **URI**:

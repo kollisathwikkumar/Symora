@@ -19,7 +19,16 @@ def create_patient(
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Create a new patient record (authenticated callers only)."""
+    """
+    Create a new patient record.
+    Restricted to clinicians and administrators to prevent unauthorized profile injection (SYM-VULN-09).
+    """
+    if current_user.role not in ("clinician", "admin", "service_role"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Only clinicians and administrators may register new patient profiles."
+        )
+
     from datetime import datetime, timezone
     new_patient = Patient(
         id=patient_in.id or uuid.uuid4(),
