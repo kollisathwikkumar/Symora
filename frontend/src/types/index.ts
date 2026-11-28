@@ -1,0 +1,54 @@
+export interface Patient {
+  id: string;
+  name: string;
+  created_at: string;
+}
+
+export interface Symptom {
+  id: string;
+  patient_id: string;
+  symptom_description: string;
+  severity: number;
+  timestamp: string;
+  created_at: string;
+}
+
+export interface SymptomCreateInput {
+  patient_id: string;
+  symptom_description: string;
+  severity: number;
+}
+
+export interface DailyAverage {
+  date: string;
+  average_severity: number;
+  entry_count: number;
+}
+
+export interface PatientAnalytics {
+  patient_id: string;
+  total_entries: number;
+  average_severity: number | null;
+  highest_severity: number | null;
+  lowest_severity: number | null;
+  recorded_days_count: number;
+  most_recent_date: string | null;
+  daily_averages: DailyAverage[];
+}
+
+export interface VoiceTranscriptionResult {
+  success: boolean;
+  transcript: string;
+  language?: string | null;
+  message?: string | null;
+}
+
+export type MicrophoneState =
+  | 'idle'
+  | 'permission_required'
+  | 'recording'
+  | 'processing'
+  | 'ready'
+  | 'error';
+
+export const DEMO_PATIENT_ID = "00000000-0000-0000-0000-000000000001";

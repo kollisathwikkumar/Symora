@@ -1,0 +1,32 @@
+import uuid
+from fastapi import status
+
+
+def test_get_patients(client, test_patient):
+    response = client.get("/api/patients")
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert isinstance(data, list)
+    assert any(p["id"] == str(test_patient.id) for p in data)
+
+
+def test_get_single_patient(client, test_patient):
+    response = client.get(f"/api/patients/{test_patient.id}")
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert data["id"] == str(test_patient.id)
+    assert data["name"] == "Test Patient"
+
+
+def test_get_nonexistent_patient(client):
+    non_existent_id = uuid.uuid4()
+    response = client.get(f"/api/patients/{non_existent_id}")
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_health_check(client):
+    response = client.get("/health")
+    assert response.status_code == status.HTTP_200_OK
+    data = response.json()
+    assert data["status"] == "online"
+    assert data["database"] == "healthy"

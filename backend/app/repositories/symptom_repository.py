@@ -1,0 +1,48 @@
+import uuid
+from datetime import datetime
+from typing import List, Optional
+from sqlalchemy.orm import Session
+from app.models.symptom import Symptom
+
+
+class SymptomRepository:
+    @staticmethod
+    def create(db: Session, symptom: Symptom) -> Symptom:
+        db.add(symptom)
+        db.commit()
+        db.refresh(symptom)
+        return symptom
+
+    @staticmethod
+    def get_by_patient_id(db: Session, patient_id: uuid.UUID, order_asc: bool = True) -> List[Symptom]:
+        query = db.query(Symptom).filter(Symptom.patient_id == patient_id)
+        if order_asc:
+            query = query.order_by(Symptom.timestamp.asc())
+        else:
+            query = query.order_by(Symptom.timestamp.desc())
+        return query.all()
+
+    @staticmethod
+    def get_recent_by_patient_id(db: Session, patient_id: uuid.UUID, limit: int = 5) -> List[Symptom]:
+        return (
+            db.query(Symptom)
+            .filter(Symptom.patient_id == patient_id)
+            .order_by(Symptom.timestamp.desc())
+            .limit(limit)
+            .all()
+        )
+
+    @staticmethod
+    def get_by_patient_id_in_timerange(
+        db: Session, patient_id: uuid.UUID, start_time: datetime, end_time: datetime
+    ) -> List[Symptom]:
+        return (
+            db.query(Symptom)
+            .filter(
+                Symptom.patient_id == patient_id,
+                Symptom.timestamp >= start_time,
+                Symptom.timestamp <= end_time,
+            )
+            .order_by(Symptom.timestamp.asc())
+            .all()
+        )
