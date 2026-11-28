@@ -6,6 +6,7 @@ class VoiceTranscriptionResponse(BaseModel):
     success: bool
     transcript: str
     translated_transcript: Optional[str] = None
+    detected_language: Optional[str] = None
     language: Optional[str] = None
     language_name: Optional[str] = None
     message: Optional[str] = None

@@ -65,6 +65,7 @@ async def transcribe_audio(
             success=True,
             transcript=transcript,
             translated_transcript=translated_text,
+            detected_language=lang_code,
             language=lang_code,
             language_name=lang_name,
             message="Transcription and translation completed successfully."
