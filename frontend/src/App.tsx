@@ -4,6 +4,7 @@ import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SymptomFormPage } from './pages/SymptomFormPage';
 import { SymptomHistoryPage } from './pages/SymptomHistoryPage';
+import { GridPulse } from './components/ui/grid-pulse';
 import { apiService } from './services/api';
 import { Patient, DEFAULT_PATIENT_ID } from './types';
 
@@ -72,7 +73,10 @@ export const App: React.FC = () => {
   const isLanding = currentPage === 'landing';
 
   return (
-    <div className="min-h-screen flex flex-col bg-black text-white selection:bg-white selection:text-black">
+    <div className="min-h-screen relative flex flex-col bg-black text-white selection:bg-white selection:text-black overflow-hidden">
+      {/* Background Interactive GridPulse */}
+      <GridPulse className="opacity-75 z-0 pointer-events-none" />
+
       {/* Navigation Bar */}
       <Navbar
         currentPage={currentPage}
@@ -86,7 +90,7 @@ export const App: React.FC = () => {
 
       {/* Main Content View */}
       <main
-        className={`flex-1 min-h-0 ${
+        className={`flex-1 min-h-0 relative z-10 ${
           isLanding
             ? ''
             : 'pt-20 pb-4 px-4 sm:px-6 lg:px-8 flex flex-col overflow-hidden'

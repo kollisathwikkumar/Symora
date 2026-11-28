@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+
 import { cn } from "@/lib/utils";
 
 export type GridPulseProps = Omit<
@@ -20,8 +21,6 @@ export type GridPulseProps = Omit<
    * inside the grid's parent.
    */
   avoid?: string;
-  /** Optional monochrome toggle to maintain pure black/white theme. Defaults to true. */
-  monochrome?: boolean;
 };
 
 /** Hue at the top of the field and how far it turns by the bottom: yellow,
@@ -33,7 +32,7 @@ const HUE_SPAN = 270;
  * tints rather than one flat colour. On a dark ground the pale end of the
  * ladder would fade through grey, so it starts deeper there.
  */
-const TINTS = [95, 88, 80, 72, 64];
+const TINTS = [88, 80, 72, 64, 56];
 const TINTS_DARK = [72, 65, 58, 51, 44];
 /** How faint a cell goes right behind a line of text. */
 const FAINT = 0.13;
@@ -75,7 +74,6 @@ export function GridPulse({
   ambient = 2,
   maxLit = 180,
   avoid = "[data-grid-avoid]",
-  monochrome = true,
   className,
   style,
   ...props
@@ -107,7 +105,7 @@ export function GridPulse({
     const readTheme = () => {
       if (!probe) return;
       probe.clearRect(0, 0, 1, 1);
-      probe.fillStyle = getComputedStyle(el).color || "#ffffff";
+      probe.fillStyle = getComputedStyle(el).color;
       probe.fillRect(0, 0, 1, 1);
       const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
       const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
@@ -173,12 +171,9 @@ export function GridPulse({
     };
 
     const ink = (row: number) => {
-      const tint = tints[Math.floor(Math.random() * tints.length)];
-      if (monochrome) {
-        return `hsl(0 0% ${tint}%)`;
-      }
       const t = rows > 1 ? Math.min(1, row / (rows - 1)) : 0;
       const hue = (((HUE_TOP - t * HUE_SPAN) % 360) + 360) % 360;
+      const tint = tints[Math.floor(Math.random() * tints.length)];
       return `hsl(${Math.round(hue)} 94% ${tint}%)`;
     };
 
@@ -326,7 +321,7 @@ export function GridPulse({
       clearTimeout(beat);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [cell, reach, ambient, maxLit, avoid, monochrome]);
+  }, [cell, reach, ambient, maxLit, avoid]);
 
   return (
     <div
@@ -335,7 +330,10 @@ export function GridPulse({
       data-slot="grid-pulse"
       className={cn(
         "pointer-events-none absolute inset-0 overflow-hidden",
-        "[--grid-pulse-line:rgba(255,255,255,0.06)]",
+        // The hairlines, faint on their own so the lit cells keep full ink.
+        // Override with --grid-pulse-line.
+        "[--grid-pulse-line:color-mix(in_oklab,var(--color-foreground)_7%,transparent)]",
+        // Fades out at the bottom, so whatever follows can climb over it.
         "[mask-image:linear-gradient(to_bottom,#000_92%,transparent)]",
         className,
       )}

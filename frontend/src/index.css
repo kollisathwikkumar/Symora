@@ -5,8 +5,10 @@
 :root {
   --color-foreground: #ffffff;
   --color-background: #000000;
+  --color-border: #262626;
   --foreground: #ffffff;
   --background: #000000;
+  --border: #262626;
 }
 
 html, body {
