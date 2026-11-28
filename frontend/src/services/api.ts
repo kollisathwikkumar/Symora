@@ -45,13 +45,30 @@ export const apiService = {
     return handleResponse(res);
   },
 
+  async getPatients(): Promise<Patient[]> {
+    const res = await fetch(`${API_BASE}/patients`);
+    return handleResponse<Patient[]>(res);
+  },
+
+  async createPatient(name: string, id?: string): Promise<Patient> {
+    const res = await fetch(`${API_BASE}/patients`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, id }),
+    });
+    return handleResponse<Patient>(res);
+  },
+
   async getPatient(patientId: string): Promise<Patient> {
     const res = await fetch(`${API_BASE}/patients/${patientId}`);
     return handleResponse<Patient>(res);
   },
 
-  async getSymptoms(patientId: string): Promise<Symptom[]> {
-    const res = await fetch(`${API_BASE}/patients/${patientId}/symptoms`);
+  async getSymptoms(patientId: string, limit?: number, offset?: number): Promise<Symptom[]> {
+    let url = `${API_BASE}/symptoms?patient_id=${patientId}`;
+    if (limit !== undefined) url += `&limit=${limit}`;
+    if (offset !== undefined) url += `&offset=${offset}`;
+    const res = await fetch(url);
     return handleResponse<Symptom[]>(res);
   },
 
@@ -62,6 +79,14 @@ export const apiService = {
 
   async getAnalytics(patientId: string, days = 30): Promise<PatientAnalytics> {
     const res = await fetch(`${API_BASE}/patients/${patientId}/analytics?days=${days}`);
+    return handleResponse<PatientAnalytics>(res);
+  },
+
+  async getTrends(patientId?: string, days = 30): Promise<PatientAnalytics> {
+    const url = patientId
+      ? `${API_BASE}/patients/${patientId}/analytics?days=${days}`
+      : `${API_BASE}/analytics?days=${days}`;
+    const res = await fetch(url);
     return handleResponse<PatientAnalytics>(res);
   },
 

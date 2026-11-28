@@ -11,8 +11,8 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./symora.db"
 
-    DEMO_PATIENT_ID: str = "00000000-0000-0000-0000-000000000001"
-    DEMO_PATIENT_NAME: str = "Alex Johnson"
+    DEFAULT_PATIENT_ID: str = "00000000-0000-0000-0000-000000000001"
+    DEFAULT_PATIENT_NAME: str = "Alex Johnson"
 
     SPEECH_MODEL_PATH: str = "/Users/chipichipi/speech-models/SraVaani-0.5-live"
 

@@ -3,11 +3,31 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
 
-DATABASE_URL = settings.DATABASE_URL
+def normalize_database_url(url: str) -> str:
+    """
+    Ensure the DATABASE_URL has a compatible dialect/driver prefix.
+    - Replaces legacy postgres:// with postgresql://
+    - If postgresql:// is provided without an explicit driver prefix, checks for psycopg (v3).
+      If psycopg is not available but psycopg2 is installed, automatically maps to
+      postgresql+psycopg2:// to avoid ModuleNotFoundError: No module named 'psycopg'.
+    """
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql://", 1)
 
-# PostgreSQL / Supabase URL compatibility adjustment if postgres:// is used instead of postgresql://
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    if url.startswith("postgresql://"):
+        try:
+            import psycopg  # noqa: F401
+        except ImportError:
+            try:
+                import psycopg2  # noqa: F401
+                url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
+            except ImportError:
+                pass
+
+    return url
+
+
+DATABASE_URL = normalize_database_url(settings.DATABASE_URL)
 
 connect_args = {}
 if DATABASE_URL.startswith("sqlite"):

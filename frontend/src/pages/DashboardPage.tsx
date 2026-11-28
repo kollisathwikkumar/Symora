@@ -11,24 +11,27 @@ import {
   RefreshCw,
   ArrowUpRight
 } from 'lucide-react';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer
-} from 'recharts';
 import { apiService } from '../services/api';
-import { Patient, Symptom, PatientAnalytics, DEMO_PATIENT_ID } from '../types';
+import { Patient, Symptom, PatientAnalytics, DEFAULT_PATIENT_ID } from '../types';
 import { SeverityBadge } from '../components/SeverityBadge';
+import { PatientSelector } from '../components/PatientSelector';
+import { SymptomTrendChart } from '../components/SymptomTrendChart';
 
 interface DashboardPageProps {
   onNavigate: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
+  selectedPatientId?: string;
+  onSelectPatient?: (patientId: string) => void;
+  patients?: Patient[];
+  onRefreshPatients?: () => void;
 }
 
-export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
+export const DashboardPage: React.FC<DashboardPageProps> = ({
+  onNavigate,
+  selectedPatientId = DEFAULT_PATIENT_ID,
+  onSelectPatient = () => {},
+  patients = [],
+  onRefreshPatients,
+}) => {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [analytics, setAnalytics] = useState<PatientAnalytics | null>(null);
   const [recentSymptoms, setRecentSymptoms] = useState<Symptom[]>([]);
@@ -40,11 +43,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       setLoading(true);
       setError(null);
 
+      const patientId = selectedPatientId || DEFAULT_PATIENT_ID;
       // Fetch patient, analytics, and recent 5 symptoms in parallel
       const [patientData, analyticsData, recentData] = await Promise.all([
-        apiService.getPatient(DEMO_PATIENT_ID),
-        apiService.getAnalytics(DEMO_PATIENT_ID, 30),
-        apiService.getRecentSymptoms(DEMO_PATIENT_ID, 5),
+        apiService.getPatient(patientId).catch(() => null),
+        apiService.getAnalytics(patientId, 30).catch(() => null),
+        apiService.getRecentSymptoms(patientId, 5).catch(() => []),
       ]);
 
       setPatient(patientData);
@@ -60,7 +64,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+  }, [selectedPatientId]);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'N/A';
@@ -78,14 +82,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     }
   };
 
-  const formatShortDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-    } catch {
-      return dateStr;
-    }
-  };
+
 
   if (loading) {
     return (
@@ -116,8 +113,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       </div>
     );
   }
-
-  const chartData = analytics?.daily_averages || [];
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
@@ -151,6 +146,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
+      {/* Patient Selection Card */}
+      <PatientSelector
+        patients={patients}
+        selectedPatientId={selectedPatientId}
+        onSelectPatient={onSelectPatient}
+        onRefreshPatients={onRefreshPatients}
+      />
+
       {/* Section A: Patient Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Patient Identity */}
@@ -160,7 +163,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             <User className="w-4 h-4 text-brand-600" />
           </div>
           <div className="text-lg font-bold text-slate-900 truncate">
-            {patient?.name || 'Alex Johnson'}
+            {patient?.name || (patients.find(p => p.id === selectedPatientId)?.name) || 'Selected Patient'}
           </div>
           <div className="text-xs text-slate-500 font-mono mt-1 truncate" title={patient?.id}>
             ID: {patient?.id}
@@ -215,91 +218,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Section C: Severity Trend Visualization (Recharts 30-day Line Chart) */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 mb-4 border-b border-slate-100 gap-2">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5 text-brand-600" />
-              <span>30-Day Symptom Severity Trend</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Daily average symptom severity from recorded observations. Days without symptoms are not represented as zero.
-            </p>
-          </div>
-          <div className="flex items-center space-x-3 text-xs text-slate-500">
-            <span className="flex items-center space-x-1.5">
-              <span className="w-3 h-3 rounded-full bg-brand-500"></span>
-              <span>Daily Avg Severity (1–10)</span>
-            </span>
-          </div>
-        </div>
-
-        {chartData.length > 0 ? (
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis
-                  dataKey="date"
-                  tickFormatter={formatShortDate}
-                  stroke="#94a3b8"
-                  fontSize={12}
-                  tickLine={false}
-                />
-                <YAxis
-                  domain={[1, 10]}
-                  ticks={[1, 2, 4, 6, 8, 10]}
-                  stroke="#94a3b8"
-                  fontSize={12}
-                  tickLine={false}
-                />
-                <Tooltip
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      const data = payload[0].payload;
-                      return (
-                        <div className="bg-slate-900 text-white px-3.5 py-2.5 rounded-xl shadow-lg text-xs space-y-1">
-                          <p className="font-semibold text-slate-200">{formatShortDate(label as string)}</p>
-                          <p className="text-brand-300 font-bold">
-                            Average Severity: {data.average_severity} / 10
-                          </p>
-                          <p className="text-slate-400">
-                            {data.entry_count} observation{data.entry_count > 1 ? 's' : ''} recorded
-                          </p>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                />
-                <Line
-                  type="monotone"
-                  dataKey="average_severity"
-                  stroke="#0284c7"
-                  strokeWidth={3}
-                  dot={{ r: 4, fill: '#0284c7', strokeWidth: 2, stroke: '#ffffff' }}
-                  activeDot={{ r: 6, fill: '#0369a1' }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        ) : (
-          <div className="h-64 flex flex-col items-center justify-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center p-6">
-            <TrendingUp className="w-10 h-10 text-slate-300 mb-2" />
-            <p className="text-sm font-semibold text-slate-700">No sufficient data for 30-day severity trend</p>
-            <p className="text-xs text-slate-500 max-w-sm mt-1">
-              Record your first symptom to start plotting your daily severity averages and trajectory.
-            </p>
-            <button
-              onClick={() => onNavigate('form')}
-              className="mt-4 px-4 py-2 rounded-lg bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-colors"
-            >
-              Log First Symptom
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Section C: Severity Trend Visualization */}
+      <SymptomTrendChart
+        patientId={selectedPatientId}
+        patientName={patient?.name || patients.find(p => p.id === selectedPatientId)?.name}
+        onNavigateToForm={() => onNavigate('form')}
+      />
 
       {/* Section B: Recent Symptoms (Latest 5 Entries) */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">

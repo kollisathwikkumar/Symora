@@ -5,6 +5,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { SymptomFormPage } from './pages/SymptomFormPage';
 import { SymptomHistoryPage } from './pages/SymptomHistoryPage';
 import { apiService } from './services/api';
+import { Patient, DEFAULT_PATIENT_ID } from './types';
 import { ShieldCheck, HeartPulse } from 'lucide-react';
 
 type Page = 'landing' | 'dashboard' | 'form' | 'history';
@@ -19,6 +20,21 @@ export const App: React.FC = () => {
   });
 
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(DEFAULT_PATIENT_ID);
+  const [patients, setPatients] = useState<Patient[]>([]);
+
+  const loadPatients = async () => {
+    try {
+      const data = await apiService.getPatients();
+      setPatients(data);
+    } catch (err) {
+      console.error('Failed to fetch patients list:', err);
+    }
+  };
+
+  useEffect(() => {
+    loadPatients();
+  }, []);
 
   // Synchronize hash with current page
   const navigate = (page: Page) => {
@@ -61,14 +77,42 @@ export const App: React.FC = () => {
         currentPage={currentPage}
         onNavigate={navigate}
         backendOnline={backendOnline}
+        selectedPatientId={selectedPatientId}
+        onSelectPatient={setSelectedPatientId}
+        patients={patients}
+        onRefreshPatients={loadPatients}
       />
 
       {/* Main Content View */}
       <main className="flex-1">
         {currentPage === 'landing' && <LandingPage onNavigate={navigate} />}
-        {currentPage === 'dashboard' && <DashboardPage onNavigate={navigate} />}
-        {currentPage === 'form' && <SymptomFormPage onNavigate={navigate} />}
-        {currentPage === 'history' && <SymptomHistoryPage onNavigate={navigate} />}
+        {currentPage === 'dashboard' && (
+          <DashboardPage
+            onNavigate={navigate}
+            selectedPatientId={selectedPatientId}
+            onSelectPatient={setSelectedPatientId}
+            patients={patients}
+            onRefreshPatients={loadPatients}
+          />
+        )}
+        {currentPage === 'form' && (
+          <SymptomFormPage
+            onNavigate={navigate}
+            selectedPatientId={selectedPatientId}
+            onSelectPatient={setSelectedPatientId}
+            patients={patients}
+            onRefreshPatients={loadPatients}
+          />
+        )}
+        {currentPage === 'history' && (
+          <SymptomHistoryPage
+            onNavigate={navigate}
+            selectedPatientId={selectedPatientId}
+            onSelectPatient={setSelectedPatientId}
+            patients={patients}
+            onRefreshPatients={loadPatients}
+          />
+        )}
       </main>
 
       {/* Footer */}

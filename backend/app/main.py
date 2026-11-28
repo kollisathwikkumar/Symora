@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import engine, Base, SessionLocal
-from app.database_init import seed_demo_data
+from app.database_init import init_default_data
 from app.routers import patients, symptoms, analytics, voice
 from app.services.transcription_service import TranscriptionService
 
@@ -18,12 +18,12 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure tables exist and demo patient is seeded
+    # Startup: ensure tables exist and default patient is initialized
     logger.info("Initializing database tables...")
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as session:
-        seed_demo_data(session)
-    logger.info("Demo patient and initial data verified.")
+        init_default_data(session)
+    logger.info("Default patient and tables verified.")
 
     # Warm-up / initialize voice transcription service asynchronously
     try:
@@ -106,4 +106,5 @@ def health_check():
 app.include_router(patients.router, prefix=settings.API_V1_STR)
 app.include_router(symptoms.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
+app.include_router(analytics.direct_router, prefix=settings.API_V1_STR)
 app.include_router(voice.router, prefix=settings.API_V1_STR)

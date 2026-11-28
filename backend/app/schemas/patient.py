@@ -1,6 +1,12 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class PatientCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    id: Optional[uuid.UUID] = None
 
 
 class PatientResponse(BaseModel):

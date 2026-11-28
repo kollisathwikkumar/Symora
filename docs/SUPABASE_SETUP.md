@@ -65,7 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_symptoms_patient_timestamp ON public.symptoms (pa
 CREATE INDEX IF NOT EXISTS ix_symptoms_patient_id ON public.symptoms (patient_id);
 CREATE INDEX IF NOT EXISTS ix_symptoms_timestamp ON public.symptoms (timestamp);
 
--- 4. Seed Demonstration Patient
+-- 4. Initialize Default Patient
 INSERT INTO public.patients (id, name, created_at)
 VALUES (
     '00000000-0000-0000-0000-000000000001',

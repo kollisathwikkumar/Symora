@@ -14,13 +14,44 @@ class SymptomRepository:
         return symptom
 
     @staticmethod
-    def get_by_patient_id(db: Session, patient_id: uuid.UUID, order_asc: bool = True) -> List[Symptom]:
-        query = db.query(Symptom).filter(Symptom.patient_id == patient_id)
+    def get_symptoms(
+        db: Session,
+        patient_id: Optional[uuid.UUID] = None,
+        order_asc: bool = True,
+        limit: Optional[int] = None,
+        offset: int = 0
+    ) -> List[Symptom]:
+        query = db.query(Symptom)
+        if patient_id is not None:
+            query = query.filter(Symptom.patient_id == patient_id)
+
         if order_asc:
             query = query.order_by(Symptom.timestamp.asc())
         else:
             query = query.order_by(Symptom.timestamp.desc())
+
+        if offset > 0:
+            query = query.offset(offset)
+        if limit is not None:
+            query = query.limit(limit)
+
         return query.all()
+
+    @staticmethod
+    def get_by_patient_id(
+        db: Session,
+        patient_id: uuid.UUID,
+        order_asc: bool = True,
+        limit: Optional[int] = None,
+        offset: int = 0
+    ) -> List[Symptom]:
+        return SymptomRepository.get_symptoms(
+            db,
+            patient_id=patient_id,
+            order_asc=order_asc,
+            limit=limit,
+            offset=offset
+        )
 
     @staticmethod
     def get_recent_by_patient_id(db: Session, patient_id: uuid.UUID, limit: int = 5) -> List[Symptom]:

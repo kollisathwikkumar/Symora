@@ -17,6 +17,7 @@ export interface SymptomCreateInput {
   patient_id: string;
   symptom_description: string;
   severity: number;
+  timestamp?: string;
 }
 
 export interface DailyAverage {
@@ -51,4 +52,4 @@ export type MicrophoneState =
   | 'ready'
   | 'error';
 
-export const DEMO_PATIENT_ID = "00000000-0000-0000-0000-000000000001";
+export const DEFAULT_PATIENT_ID = "00000000-0000-0000-0000-000000000001";

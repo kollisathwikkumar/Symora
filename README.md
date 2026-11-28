@@ -116,7 +116,7 @@ cd backend
 # Install dependencies (if not already installed)
 pip install -r requirements.txt
 
-# Run migrations and seed the demonstration patient
+# Run migrations and initialize the default patient
 python3 -m app.database_init
 
 # Start the FastAPI server (runs on http://localhost:8000)
@@ -160,7 +160,7 @@ DATABASE_URL=postgresql://postgres.[YOUR-PROJECT-REF]:[YOUR-PASSWORD]@aws-0-[YOU
 # DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres?sslmode=require
 ```
 
-### Step 2: Apply Migrations & Seed Demo Patient
+### Step 2: Apply Migrations & Initialize Database
 
 Run Alembic from the `backend/` directory:
 
@@ -170,7 +170,7 @@ alembic upgrade head
 python3 -m app.database_init
 ```
 
-Alembic will automatically create the `patients` and `symptoms` tables in your Supabase database with all constraints, foreign keys, unique indexes, and seed demonstration data.
+Alembic will automatically create the `patients` and `symptoms` tables in your Supabase database with all constraints, foreign keys, and unique indexes.
 
 For full schema details, see [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 

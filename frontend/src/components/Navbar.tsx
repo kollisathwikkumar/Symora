@@ -1,13 +1,27 @@
 import React from 'react';
 import { PlusCircle, LayoutDashboard, History, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Patient } from '../types';
+import { PatientSelector } from './PatientSelector';
 
 interface NavbarProps {
   currentPage: 'landing' | 'dashboard' | 'form' | 'history';
   onNavigate: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
   backendOnline: boolean | null;
+  selectedPatientId?: string;
+  onSelectPatient?: (patientId: string) => void;
+  patients?: Patient[];
+  onRefreshPatients?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, backendOnline }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  currentPage,
+  onNavigate,
+  backendOnline,
+  selectedPatientId,
+  onSelectPatient,
+  patients = [],
+  onRefreshPatients,
+}) => {
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -66,12 +80,13 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, backend
               onClick={() => onNavigate('form')}
               className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                 currentPage === 'form'
-                  ? 'bg-brand-600 text-white shadow-sm'
+                  ? 'bg-brand-600 text-white shadow-sm font-semibold'
                   : 'text-slate-700 hover:bg-slate-100'
               }`}
+              title="Unified Symptom Input & Live History Table"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Log Symptom</span>
+              <span>Symptom Tracker</span>
             </button>
 
             <button
@@ -87,23 +102,36 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPage, onNavigate, backend
             </button>
           </nav>
 
-          {/* Status Indicators */}
-          <div className="hidden md:flex items-center space-x-3">
+          {/* Patient Switcher & Status Indicators */}
+          <div className="hidden lg:flex items-center space-x-3">
+            {selectedPatientId && onSelectPatient && (
+              <div className="flex items-center space-x-1.5">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Patient:</span>
+                <PatientSelector
+                  patients={patients}
+                  selectedPatientId={selectedPatientId}
+                  onSelectPatient={onSelectPatient}
+                  onRefreshPatients={onRefreshPatients}
+                  compact={true}
+                />
+              </div>
+            )}
+
             <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Voice AI: SraVaani Live</span>
+              <span>Voice AI Live</span>
             </div>
 
             {backendOnline === true && (
               <div className="flex items-center space-x-1 text-xs text-emerald-600 font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Backend Ready</span>
+                <span>Online</span>
               </div>
             )}
             {backendOnline === false && (
               <div className="flex items-center space-x-1 text-xs text-rose-600 font-medium">
                 <AlertCircle className="w-3.5 h-3.5" />
-                <span>Backend Offline</span>
+                <span>Offline</span>
               </div>
             )}
           </div>

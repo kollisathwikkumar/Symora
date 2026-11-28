@@ -3,7 +3,7 @@ import wave
 from fastapi import status
 
 
-def create_dummy_wav_bytes(duration_sec: float = 0.5, sample_rate: int = 16000) -> bytes:
+def create_test_wav_bytes(duration_sec: float = 0.5, sample_rate: int = 16000) -> bytes:
     """Generate a valid silent 16kHz mono WAV file in bytes."""
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
@@ -28,10 +28,10 @@ def test_voice_transcribe_empty_file(client):
 
 
 def test_voice_transcribe_valid_wav(client):
-    wav_bytes = create_dummy_wav_bytes(0.3)
+    wav_bytes = create_test_wav_bytes(0.3)
     response = client.post(
         "/api/voice/transcribe",
-        files={"file": ("sample.wav", wav_bytes, "audio/wav")}
+        files={"file": ("test_voice.wav", wav_bytes, "audio/wav")}
     )
     assert response.status_code == status.HTTP_200_OK
     data = response.json()

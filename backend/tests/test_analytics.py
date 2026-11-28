@@ -51,3 +51,23 @@ def test_patient_analytics_nonexistent(client):
     non_existent_id = uuid.uuid4()
     response = client.get(f"/api/patients/{non_existent_id}/analytics")
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_patient_trends_and_query_endpoints(client, test_patient):
+    # Test /api/patients/{id}/trends alias
+    res1 = client.get(f"/api/patients/{test_patient.id}/trends")
+    assert res1.status_code == status.HTTP_200_OK
+
+    # Test /api/analytics?patient_id=...
+    res2 = client.get(f"/api/analytics?patient_id={test_patient.id}")
+    assert res2.status_code == status.HTTP_200_OK
+    assert res2.json()["patient_id"] == str(test_patient.id)
+
+    # Test /api/trends?patient_id=...
+    res3 = client.get(f"/api/trends?patient_id={test_patient.id}")
+    assert res3.status_code == status.HTTP_200_OK
+
+    # Test /api/symptoms/trends?patient_id=...
+    res4 = client.get(f"/api/symptoms/trends?patient_id={test_patient.id}")
+    assert res4.status_code == status.HTTP_200_OK
+

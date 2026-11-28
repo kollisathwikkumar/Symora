@@ -6,8 +6,18 @@ import pytest
 from fastapi.testclient import TestClient
 from app.main import app
 from app.config import settings
+from app.database import SessionLocal
+from app.models.symptom import Symptom
 
 client = TestClient(app)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def cleanup_e2e_data():
+    yield
+    with SessionLocal() as db:
+        db.query(Symptom).filter(Symptom.patient_id == uuid.UUID(settings.DEFAULT_PATIENT_ID)).delete()
+        db.commit()
 
 
 def test_e2e_health():
@@ -18,35 +28,30 @@ def test_e2e_health():
     assert data["database"] == "healthy"
 
 
-def test_e2e_demo_patient_exists():
-    demo_id = settings.DEMO_PATIENT_ID
-    res = client.get(f"/api/patients/{demo_id}")
+def test_e2e_default_patient_exists():
+    default_id = settings.DEFAULT_PATIENT_ID
+    res = client.get(f"/api/patients/{default_id}")
     assert res.status_code == 200
     patient = res.json()
-    assert patient["id"] == demo_id
-    assert patient["name"] == settings.DEMO_PATIENT_NAME
+    assert patient["id"] == default_id
+    assert patient["name"] == settings.DEFAULT_PATIENT_NAME
 
 
 def test_e2e_chronological_symptoms_and_creation():
-    demo_id = settings.DEMO_PATIENT_ID
+    default_id = settings.DEFAULT_PATIENT_ID
 
     # 1. Get initial symptoms
-    res = client.get(f"/api/patients/{demo_id}/symptoms")
+    res = client.get(f"/api/patients/{default_id}/symptoms")
     assert res.status_code == 200
     initial_symptoms = res.json()
     initial_count = len(initial_symptoms)
-    assert initial_count >= 5, "Database must have 5 or more symptom records"
-
-    # Verify ascending chronological order
-    for i in range(len(initial_symptoms) - 1):
-        assert initial_symptoms[i]["timestamp"] <= initial_symptoms[i + 1]["timestamp"]
 
     # 2. Record a new symptom
     new_desc = f"E2E verification symptom: mild headache - {uuid.uuid4().hex[:6]}"
     post_res = client.post(
         "/api/symptoms",
         json={
-            "patient_id": demo_id,
+            "patient_id": default_id,
             "symptom_description": new_desc,
             "severity": 4
         }
@@ -57,7 +62,7 @@ def test_e2e_chronological_symptoms_and_creation():
     assert created_data["severity"] == 4
 
     # 3. Retrieve updated history and verify new record is at the end (ascending)
-    res_updated = client.get(f"/api/patients/{demo_id}/symptoms")
+    res_updated = client.get(f"/api/patients/{default_id}/symptoms")
     assert res_updated.status_code == 200
     updated_symptoms = res_updated.json()
     assert len(updated_symptoms) == initial_count + 1
@@ -66,13 +71,17 @@ def test_e2e_chronological_symptoms_and_creation():
     assert latest_record["id"] == created_data["id"]
     assert latest_record["symptom_description"] == new_desc
 
+    # Verify ascending chronological order
+    for i in range(len(updated_symptoms) - 1):
+        assert updated_symptoms[i]["timestamp"] <= updated_symptoms[i + 1]["timestamp"]
+
 
 def test_e2e_analytics():
-    demo_id = settings.DEMO_PATIENT_ID
-    res = client.get(f"/api/patients/{demo_id}/analytics?days=30")
+    default_id = settings.DEFAULT_PATIENT_ID
+    res = client.get(f"/api/patients/{default_id}/analytics?days=30")
     assert res.status_code == 200
     data = res.json()
-    assert data["total_entries"] >= 5
+    assert data["total_entries"] >= 1
     assert data["average_severity"] is not None
     assert 1 <= data["average_severity"] <= 10
     assert len(data["daily_averages"]) > 0

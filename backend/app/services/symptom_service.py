@@ -22,7 +22,38 @@ class SymptomService:
                 detail=f"Patient with id '{symptom_in.patient_id}' not found."
             )
 
-        # Retry logic for unique timestamp constraint on (patient_id, timestamp)
+        now_utc = datetime.now(timezone.utc)
+
+        # Case 1: Client specified a custom or back-dated timestamp
+        if symptom_in.timestamp is not None:
+            ts = symptom_in.timestamp
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+
+            symptom = Symptom(
+                id=uuid.uuid4(),
+                patient_id=symptom_in.patient_id,
+                symptom_description=symptom_in.symptom_description,
+                severity=symptom_in.severity,
+                timestamp=ts,
+                created_at=now_utc,
+            )
+            try:
+                return SymptomRepository.create(db, symptom)
+            except IntegrityError as e:
+                db.rollback()
+                if "uq_patient_timestamp" in str(e) or "unique constraint" in str(e).lower():
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"A symptom record for this patient at timestamp '{ts.isoformat()}' already exists."
+                    )
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Failed to record symptom due to database constraint violation."
+                    )
+
+        # Case 2: No timestamp provided by client -> server assigns current UTC timestamp
         max_retries = 3
         for attempt in range(max_retries):
             ts = datetime.now(timezone.utc)
@@ -54,14 +85,42 @@ class SymptomService:
                     )
 
     @staticmethod
-    def get_patient_symptoms(db: Session, patient_id: uuid.UUID) -> List[Symptom]:
-        patient = PatientRepository.get_by_id(db, patient_id)
-        if not patient:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Patient with id '{patient_id}' not found."
-            )
-        return SymptomRepository.get_by_patient_id(db, patient_id, order_asc=True)
+    def get_symptoms(
+        db: Session,
+        patient_id: Optional[uuid.UUID] = None,
+        order_asc: bool = True,
+        limit: Optional[int] = None,
+        offset: int = 0
+    ) -> List[Symptom]:
+        if patient_id is not None:
+            patient = PatientRepository.get_by_id(db, patient_id)
+            if not patient:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Patient with id '{patient_id}' not found."
+                )
+        return SymptomRepository.get_symptoms(
+            db,
+            patient_id=patient_id,
+            order_asc=order_asc,
+            limit=limit,
+            offset=offset
+        )
+
+    @staticmethod
+    def get_patient_symptoms(
+        db: Session,
+        patient_id: uuid.UUID,
+        limit: Optional[int] = None,
+        offset: int = 0
+    ) -> List[Symptom]:
+        return SymptomService.get_symptoms(
+            db,
+            patient_id=patient_id,
+            order_asc=True,
+            limit=limit,
+            offset=offset
+        )
 
     @staticmethod
     def get_recent_patient_symptoms(db: Session, patient_id: uuid.UUID, limit: int = 5) -> List[Symptom]:

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, field_validator
 
@@ -11,6 +11,7 @@ class SymptomBase(BaseModel):
 
 class SymptomCreate(SymptomBase):
     patient_id: uuid.UUID
+    timestamp: Optional[datetime] = None
 
     @field_validator("symptom_description")
     @classmethod
@@ -26,6 +27,13 @@ class SymptomCreate(SymptomBase):
             raise ValueError("Severity must be an integer.")
         if v < 1 or v > 10:
             raise ValueError("Severity must be between 1 and 10.")
+        return v
+
+    @field_validator("timestamp")
+    @classmethod
+    def validate_timestamp(cls, v: Optional[datetime]) -> Optional[datetime]:
+        if v is not None and v.tzinfo is None:
+            return v.replace(tzinfo=timezone.utc)
         return v
 
 
