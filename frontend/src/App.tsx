@@ -89,7 +89,7 @@ export const App: React.FC = () => {
         className={`flex-1 min-h-0 ${
           isLanding
             ? ''
-            : 'pt-20 pb-3 px-4 sm:px-6 lg:px-8 flex flex-col justify-center overflow-hidden'
+            : 'pt-20 pb-4 px-4 sm:px-6 lg:px-8 flex flex-col overflow-hidden'
         }`}
       >
         {currentPage === 'landing' && <LandingPage onNavigate={navigate} />}

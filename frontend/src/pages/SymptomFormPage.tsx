@@ -142,7 +142,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col space-y-3.5 text-white my-auto">
+    <div className="w-full max-w-4xl mx-auto flex flex-col space-y-3.5 text-white">
       {/* Balanced Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-800/80 shrink-0">
         <div className="flex items-center space-x-3">
