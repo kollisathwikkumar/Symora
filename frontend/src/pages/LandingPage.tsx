@@ -34,7 +34,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-black text-white overflow-x-hidden font-sans">
+    <div className="relative min-h-screen w-full bg-black text-white overflow-x-hidden font-outfit">
       
       {/* ---------------- 1. STARTING HERO SECTION: BLACK/WHITE GRADIENT WAVE ---------------- */}
       <section className="relative z-20 h-screen min-h-screen w-full flex flex-col justify-center items-center text-center px-6 overflow-hidden bg-black">
@@ -109,7 +109,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-neutral-800 bg-neutral-950/80 text-xs font-mono text-neutral-400 mb-8 shadow-sm"
+              className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-neutral-800 bg-neutral-950/80 text-xs font-semibold tracking-wider text-neutral-300 mb-8 shadow-sm"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
               <span>Clinical Telemetry & Voice Architecture</span>
@@ -197,7 +197,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                   <Cpu className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-xs font-mono font-bold text-white uppercase tracking-wider">
+                  <div className="text-xs font-bold text-white uppercase tracking-wider">
                     16kHz Client Audio
                   </div>
                   <div className="text-xs text-neutral-400 mt-0.5">
@@ -211,7 +211,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                   <Activity className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-xs font-mono font-bold text-white uppercase tracking-wider">
+                  <div className="text-xs font-bold text-white uppercase tracking-wider">
                     1–10 Severity Matrix
                   </div>
                   <div className="text-xs text-neutral-400 mt-0.5">
@@ -225,7 +225,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                   <ShieldCheck className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <div className="text-xs font-mono font-bold text-white uppercase tracking-wider">
+                  <div className="text-xs font-bold text-white uppercase tracking-wider">
                     Ascending UTC Ledger
                   </div>
                   <div className="text-xs text-neutral-400 mt-0.5">
@@ -250,7 +250,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
               transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-3xl mb-14 space-y-3"
             >
-              <span className="rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 font-mono text-xs font-semibold text-neutral-400 inline-block">
+              <span className="rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-xs font-semibold tracking-wider text-neutral-300 inline-block">
                 Longitudinal Impact
               </span>
               <h3 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
@@ -273,7 +273,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 className="rounded-xl border border-neutral-800 bg-neutral-900/90 p-6 shadow-sm hover:border-neutral-700 transition-colors duration-200 flex flex-col justify-between"
               >
                 <div>
-                  <span className="rounded-md bg-white px-2.5 py-1 font-mono text-xs font-semibold text-black inline-block">
+                  <span className="rounded-md bg-white px-2.5 py-1 text-xs font-bold tracking-wider text-black inline-block">
                     Patient Utility
                   </span>
                   <h4 className="mt-5 text-xl font-bold text-white tracking-tight">
@@ -295,7 +295,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 className="rounded-xl border border-neutral-800 bg-neutral-900/90 p-6 shadow-sm hover:border-neutral-700 transition-colors duration-200 flex flex-col justify-between"
               >
                 <div>
-                  <span className="rounded-md bg-white px-2.5 py-1 font-mono text-xs font-semibold text-black inline-block">
+                  <span className="rounded-md bg-white px-2.5 py-1 text-xs font-bold tracking-wider text-black inline-block">
                     Clinical Telemetry
                   </span>
                   <h4 className="mt-5 text-xl font-bold text-white tracking-tight">
@@ -317,7 +317,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 className="rounded-xl border border-neutral-800 bg-neutral-900/90 p-6 shadow-sm hover:border-neutral-700 transition-colors duration-200 flex flex-col justify-between"
               >
                 <div>
-                  <span className="rounded-md bg-white px-2.5 py-1 font-mono text-xs font-semibold text-black inline-block">
+                  <span className="rounded-md bg-white px-2.5 py-1 text-xs font-bold tracking-wider text-black inline-block">
                     Zero-Cloud Privacy
                   </span>
                   <h4 className="mt-5 text-xl font-bold text-white tracking-tight">

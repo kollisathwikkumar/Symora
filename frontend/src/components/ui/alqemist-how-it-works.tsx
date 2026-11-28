@@ -55,7 +55,7 @@ export default function AlqemistHowItWorks({
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         className="mb-14 max-w-2xl"
       >
-        <span className="rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 font-mono text-xs font-semibold text-neutral-400 inline-block mb-3">
+        <span className="rounded-md border border-neutral-800 bg-neutral-950 px-2.5 py-1 text-xs font-semibold tracking-wider text-neutral-300 inline-block mb-3">
           Clinical Methodology
         </span>
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl text-white">
@@ -81,7 +81,7 @@ export default function AlqemistHowItWorks({
             className="rounded-xl border border-neutral-800 bg-neutral-900/90 p-6 shadow-sm hover:border-neutral-700 transition-colors duration-200 flex flex-col justify-between"
           >
             <div>
-              <span className="rounded-md bg-white px-2.5 py-1 font-mono text-xs font-bold text-black inline-block">
+              <span className="rounded-md bg-white px-2.5 py-1 text-xs font-bold tracking-wider text-black inline-block">
                 {number}
               </span>
               <h3 className="mt-5 text-xl font-bold text-white tracking-tight">
