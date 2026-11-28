@@ -7,12 +7,11 @@ import {
   ShieldCheck,
   Activity
 } from 'lucide-react';
-import { GradientWave } from '@/components/ui/gradient-wave';
-import { FloatingPathsBackground } from '@/components/ui/floating-paths';
 import { AlqemistHowItWorks } from '@/components/ui/alqemist-how-it-works';
 import { LiquidMetalButton } from '@/components/ui/liquid-metal-button';
 import { Button } from '@/components/ui/button';
 import { SymoraWordmark } from '@/components/SymoraWordmark';
+import { ScrollGradientReveal } from '@/components/ui/scroll-gradient-reveal';
 
 export interface AboutPageProps {
   onNavigate?: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
@@ -37,16 +36,20 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   return (
     <div className="relative min-h-screen w-full bg-black text-white overflow-x-hidden font-outfit">
       
-      {/* ---------------- 1. STARTING HERO SECTION: BLACK/WHITE GRADIENT WAVE ---------------- */}
-      <section className="relative z-20 h-screen min-h-screen w-full flex flex-col justify-center items-center text-center px-6 overflow-hidden bg-black">
-        {/* WebGL Gradient Wave with Black & White Monochromatic Palette */}
-        <GradientWave
-          colors={["#000000", "#121212", "#262626", "#404040", "#737373", "#ffffff"]}
-          deform={{ incline: 0.35, noiseAmp: 240, noiseFlow: 3.5 }}
-          shadowPower={1.8}
-          className="opacity-95"
-        />
-
+      {/* ---------------- 1. STARTING HERO SECTION: SCROLL GRADIENT REVEAL ---------------- */}
+      <ScrollGradientReveal
+        scrollLength={2.2}
+        beforeColor="#000000"
+        gradientColors={["#0c1220", "#162238", "#1e3a5f", "#0284c7", "#38bdf8", "#e0f2fe"]}
+        afterColor="#030712"
+        waveHeight={0.65}
+        waveWidth={0.32}
+        waveCenter={0.5}
+        softness={0.38}
+        grain={5}
+        smoothness={0.15}
+        className="flex flex-col justify-center items-center text-center px-6"
+      >
         {/* Center Content: Logo and "Symora" with clean scroll parallax fade */}
         <motion.div
           style={{
@@ -93,14 +96,13 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <ChevronDown className="w-5 h-5 text-white animate-bounce" />
           </button>
         </motion.div>
-      </section>
+      </ScrollGradientReveal>
 
-      {/* ---------------- 2. SCROLLED CONTENT: FLOATING PATHS WITH CLEAN REVEAL ---------------- */}
-      <FloatingPathsBackground
-        fixed={true}
-        className="relative z-10 w-full min-h-screen bg-transparent text-white border-t border-neutral-900"
+      {/* ---------------- 2. SCROLLED CONTENT: ECOSYSTEM OVERVIEW ---------------- */}
+      <div
+        id="ecosystem-section"
+        className="relative z-20 w-full min-h-screen bg-[#030712] text-white border-t border-neutral-800/80"
       >
-        <div id="ecosystem-section">
           
           {/* Ecosystem Overview Section: Cinematic staggered reveal */}
           <section className="py-20 md:py-28 px-6 max-w-6xl mx-auto">
@@ -334,9 +336,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           </section>
 
         </div>
-      </FloatingPathsBackground>
-
-    </div>
+      </div>
   );
 };
 
