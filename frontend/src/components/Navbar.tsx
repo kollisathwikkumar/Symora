@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { Patient } from '../types';
+import { SymoraWordmark } from './SymoraWordmark';
 
 export interface NavbarProps {
   currentPage: 'landing' | 'dashboard' | 'form' | 'history';
@@ -154,7 +155,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-label="Symora Home"
               >
                 <img src="/logo.png" alt="Symora Logo" className="w-8 h-8 object-contain filter invert" />
-                <span className="text-xl font-bold tracking-tight text-white">Symora</span>
+                <SymoraWordmark size="nav" animated={false} />
               </button>
               <motion.button
                 className="p-2 text-neutral-400 hover:text-white"

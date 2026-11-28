@@ -8,6 +8,7 @@ export default {
     fontFamily: {
       sans: ['Outfit', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
       outfit: ['Outfit', 'sans-serif'],
+      brand: ['Comfortaa', 'Fredoka', 'Outfit', 'sans-serif'],
       mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
     },
     extend: {

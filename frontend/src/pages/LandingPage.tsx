@@ -12,6 +12,7 @@ import { FloatingPathsBackground } from '@/components/ui/floating-paths';
 import { AlqemistHowItWorks } from '@/components/ui/alqemist-how-it-works';
 import { LiquidMetalButton } from '@/components/ui/liquid-metal-button';
 import { Button } from '@/components/ui/button';
+import { SymoraWordmark } from '@/components/SymoraWordmark';
 
 export interface AboutPageProps {
   onNavigate?: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
@@ -65,14 +66,14 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             className="w-28 h-28 sm:w-36 sm:h-36 object-contain filter invert drop-shadow-[0_0_35px_rgba(255,255,255,0.45)] transition-transform duration-500 hover:scale-105"
           />
 
-          {/* Only the word "Symora" right in the middle */}
+          {/* Brand Wordmark styled after the geometric staggered placement in moody */}
           <motion.h1
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black tracking-tight text-white drop-shadow-[0_2px_30px_rgba(255,255,255,0.5)] select-none"
+            className="drop-shadow-[0_4px_35px_rgba(255,255,255,0.45)] text-white flex justify-center items-center"
           >
-            Symora
+            <SymoraWordmark size="hero" animated={true} />
           </motion.h1>
         </motion.div>
 
