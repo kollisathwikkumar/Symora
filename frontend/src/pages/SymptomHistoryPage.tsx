@@ -1,13 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   PlusCircle,
-  ShieldCheck,
-  FileSpreadsheet
+  LayoutDashboard,
+  UserPlus,
+  X
 } from 'lucide-react';
 import { Patient, DEFAULT_PATIENT_ID } from '../types';
 import { PatientSelector } from '../components/PatientSelector';
 import { SymptomHistoryTable } from '../components/SymptomHistoryTable';
-import { GridPulse } from '../components/ui/grid-pulse';
 
 interface SymptomHistoryPageProps {
   onNavigate: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
@@ -24,66 +24,111 @@ export const SymptomHistoryPage: React.FC<SymptomHistoryPageProps> = ({
   patients = [],
   onRefreshPatients,
 }) => {
-  const activePatient = patients.find((p) => p.id === selectedPatientId);
+  const [showPatientModal, setShowPatientModal] = useState<boolean>(false);
 
   return (
-    <div className="relative min-h-[calc(100vh-80px)] w-full overflow-hidden">
-      <GridPulse className="opacity-70" />
-      <div className="relative z-10 max-w-6xl mx-auto px-4 py-8 space-y-6 text-white">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-neutral-800">
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="p-1.5 rounded-lg bg-white/10 text-white">
-                <FileSpreadsheet className="w-5 h-5" />
-              </span>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Detailed Health Record Ledger
-              </h1>
-            </div>
-            <p className="text-sm text-neutral-400 mt-1">
-              Complete chronological audit trail for{' '}
-              <span className="font-semibold text-white">{activePatient?.name || 'Alex Johnson'}</span>.
-              Records are sorted from earliest to latest with live search and severity filtering.
-            </p>
+    <div className="h-full w-full max-w-6xl mx-auto flex flex-col justify-between space-y-3 text-white">
+      {/* Compact Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-neutral-800/80">
+        <div className="flex items-center space-x-3">
+          <h1 className="text-xl font-bold text-white tracking-tight">History</h1>
+          <div className="h-4 w-px bg-neutral-800 hidden sm:block" />
+
+          {/* Inline Patient Selector */}
+          <div className="flex items-center space-x-1.5">
+            <select
+              value={selectedPatientId}
+              onChange={(e) => {
+                if (e.target.value === '__manage__') {
+                  setShowPatientModal(true);
+                } else {
+                  onSelectPatient(e.target.value);
+                }
+              }}
+              className="bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-200 text-xs rounded-lg px-2.5 py-1.5 font-medium focus:outline-none focus:ring-1 focus:ring-white transition-colors"
+            >
+              {patients.map((p) => (
+                <option key={p.id} value={p.id} className="bg-neutral-950 text-white">
+                  {p.name}
+                </option>
+              ))}
+              {!patients.some((p) => p.id === selectedPatientId) && (
+                <option value={selectedPatientId} className="bg-neutral-950 text-white">
+                  {selectedPatientId.slice(0, 8)}...
+                </option>
+              )}
+              <option value="__manage__" className="bg-neutral-950 text-neutral-400">
+                + Manage Patients...
+              </option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setShowPatientModal(true)}
+              className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-white transition-colors"
+              title="Add or manage patients"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+            </button>
           </div>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('dashboard')}
+            className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors"
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            <span>Dashboard</span>
+          </button>
 
           <button
+            type="button"
             onClick={() => onNavigate('form')}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-neutral-200 text-black shadow-sm transition-colors self-start sm:self-auto"
+            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-semibold bg-white hover:bg-neutral-200 text-black text-xs transition-colors shadow-xs"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>Record New Symptom</span>
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>Log Symptom</span>
           </button>
         </div>
+      </div>
 
-        {/* Patient Selector */}
-        <PatientSelector
-          patients={patients}
-          selectedPatientId={selectedPatientId}
-          onSelectPatient={onSelectPatient}
-          onRefreshPatients={onRefreshPatients}
-        />
-
-        {/* Ledger Assurance Banner */}
-        <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800 text-xs text-neutral-400 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>
-              All symptom records are timestamped in UTC and stored in isolated relational database tables.
-            </span>
-          </div>
-          <span className="text-[11px] text-neutral-500 font-mono hidden md:inline">
-            ASCENDING_TIMESTAMPS
-          </span>
-        </div>
-
-        {/* Full Chronological History Table */}
+      {/* Main Full-Height History Table (Zero window scrolling) */}
+      <div className="flex-1 min-h-0 flex flex-col">
         <SymptomHistoryTable
           patientId={selectedPatientId}
-          showTitle={true}
         />
       </div>
+
+      {/* Patient Management Modal (Zero footprint unless opened) */}
+      {showPatientModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 max-w-md w-full shadow-2xl relative text-white space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+              <h3 className="font-bold text-sm">Select or Register Patient</h3>
+              <button
+                type="button"
+                onClick={() => setShowPatientModal(false)}
+                className="text-neutral-400 hover:text-white p-1 rounded-lg hover:bg-neutral-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <PatientSelector
+              patients={patients}
+              selectedPatientId={selectedPatientId}
+              onSelectPatient={(id) => {
+                onSelectPatient(id);
+                setShowPatientModal(false);
+              }}
+              onRefreshPatients={onRefreshPatients}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
