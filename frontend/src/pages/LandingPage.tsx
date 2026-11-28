@@ -36,20 +36,23 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   return (
     <div className="relative min-h-screen w-full bg-black text-white overflow-x-hidden font-outfit">
       
-      {/* ---------------- 1. STARTING HERO SECTION: SCROLL GRADIENT REVEAL ---------------- */}
+      {/* ---------------- SEAMLESS FULL-PAGE FIXED GRADIENT REVEAL BACKDROP ---------------- */}
       <ScrollGradientReveal
-        scrollLength={2.2}
+        fixed={true}
+        scrollLength={1.2}
         beforeColor="#000000"
-        gradientColors={["#0c1220", "#162238", "#1e3a5f", "#0284c7", "#38bdf8", "#e0f2fe"]}
+        gradientColors={["#020617", "#06162d", "#0c2850", "#0284c7", "#38bdf8", "#0284c7", "#082144", "#040f20"]}
         afterColor="#030712"
-        waveHeight={0.65}
-        waveWidth={0.32}
+        waveHeight={0.45}
+        waveWidth={0.95}
         waveCenter={0.5}
-        softness={0.38}
-        grain={5}
-        smoothness={0.15}
-        className="flex flex-col justify-center items-center text-center px-6"
-      >
+        softness={0.65}
+        grain={4}
+        smoothness={0.12}
+      />
+
+      {/* ---------------- 1. STARTING HERO SECTION ---------------- */}
+      <section className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center text-center px-6">
         {/* Center Content: Logo and "Symora" with clean scroll parallax fade */}
         <motion.div
           style={{
@@ -57,7 +60,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             y: heroContentY,
             scale: heroContentScale,
           }}
-          className="relative z-10 flex flex-col items-center justify-center space-y-6 will-change-transform"
+          className="flex flex-col items-center justify-center space-y-6 will-change-transform"
         >
           {/* Logo with inverted monochrome filter */}
           <motion.img
@@ -83,7 +86,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         {/* Minimal Scroll Down Trigger (fades as user initiates scroll) */}
         <motion.div
           style={{ opacity: scrollIndicatorOpacity }}
-          className="absolute bottom-10 left-0 right-0 z-10 flex justify-center pointer-events-auto"
+          className="absolute bottom-10 left-0 right-0 flex justify-center pointer-events-auto"
         >
           <button
             onClick={handleScrollDown}
@@ -96,12 +99,12 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <ChevronDown className="w-5 h-5 text-white animate-bounce" />
           </button>
         </motion.div>
-      </ScrollGradientReveal>
+      </section>
 
-      {/* ---------------- 2. SCROLLED CONTENT: ECOSYSTEM OVERVIEW ---------------- */}
+      {/* ---------------- 2. SCROLLED CONTENT: ECOSYSTEM OVERVIEW (SEAMLESS MERGE) ---------------- */}
       <div
         id="ecosystem-section"
-        className="relative z-20 w-full min-h-screen bg-[#030712] text-white border-t border-neutral-800/80"
+        className="relative z-10 w-full min-h-screen text-white"
       >
           
           {/* Ecosystem Overview Section: Cinematic staggered reveal */}

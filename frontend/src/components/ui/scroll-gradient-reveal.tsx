@@ -114,19 +114,24 @@ void main() {
     vec2 uv = gl_FragCoord.xy / uRes;
     float p = clamp(uP, 0.0, 1.0);
 
+    // Smooth eased growth
     float g = clamp(p / 0.5, 0.0, 1.0);
     float grow = 1.0 - (1.0 - g) * (1.0 - g);
 
     float rise = p * p * (3.0 - 2.0 * p);
-    rise = pow(rise, 1.35);
+    rise = pow(rise, 1.25);
 
+    // Wide, majestic horizon curve
     float a = (uv.x - uCenter) / max(uWidth, 0.01);
     float bell = exp(-a * a);
 
-    float edge = rise * (1.0 + uBand + 0.02) + uAmp * grow * bell;
+    // Broad atmospheric edge
+    float edge = rise * (1.0 + uBand * 0.6) + uAmp * grow * bell;
 
-    float t = clamp((edge - uv.y) / max(uBand, 0.001), 0.0, 1.0);
-    t = t * t * (3.0 - 2.0 * t);
+    // Soft feathered distance metric with smoothstep
+    float dist = (edge - uv.y) / max(uBand, 0.001);
+    float t = clamp(dist, 0.0, 1.0);
+    t = smoothstep(0.0, 1.0, t);
     vec3 col = ramp(t);
 
     col += (hash(gl_FragCoord.xy + fract(uP * 97.0)) - 0.5) * (uGrain / 255.0);
@@ -150,17 +155,18 @@ export interface ScrollGradientRevealProps {
   containerClassName?: string;
   style?: React.CSSProperties;
   sticky?: boolean;
+  fixed?: boolean;
 }
 
 export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
   beforeColor = '#000000',
-  gradientColors = ['#121214', '#1f2430', '#2a3b5c', '#38bdf8', '#e0f2fe', '#ffffff'],
+  gradientColors = ['#020617', '#06162d', '#0c2850', '#0284c7', '#38bdf8', '#0284c7', '#082144', '#040f20'],
   afterColor = '#030712',
-  scrollLength = 2.5,
-  waveHeight = 0.65,
-  waveWidth = 0.28,
+  scrollLength = 1.3,
+  waveHeight = 0.45,
+  waveWidth = 0.95,
   waveCenter = 0.5,
-  softness = 0.38,
+  softness = 0.65,
   grain = 4,
   smoothness = 0.12,
   children,
@@ -168,6 +174,7 @@ export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
   containerClassName = '',
   style = {},
   sticky = true,
+  fixed = true,
 }) => {
   const outerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -332,17 +339,22 @@ export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
   });
 
   useEffect(() => {
-    const outer = outerRef.current;
-    if (!outer) return;
-
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let raf = 0;
     let visible = true;
 
     const read = () => {
-      const rect = outer.getBoundingClientRect();
-      const total = rect.height - window.innerHeight;
-      target.current = total > 0 ? clamp01(-rect.top / total) : 0;
+      if (fixed) {
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        const revealRange = Math.max(300, window.innerHeight * (scrollLength || 1.3));
+        target.current = clamp01(scrollY / revealRange);
+      } else {
+        const outer = outerRef.current;
+        if (!outer) return;
+        const rect = outer.getBoundingClientRect();
+        const total = rect.height - window.innerHeight;
+        target.current = total > 0 ? clamp01(-rect.top / total) : 0;
+      }
     };
 
     const tick = () => {
@@ -364,12 +376,15 @@ export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
       if (!raf) raf = requestAnimationFrame(tick);
     };
 
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible) kick();
-    });
+    let io: IntersectionObserver | null = null;
+    if (!fixed && outerRef.current) {
+      io = new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        if (visible) kick();
+      });
+      io.observe(outerRef.current);
+    }
 
-    io.observe(outer);
     window.addEventListener('scroll', kick, { passive: true });
     window.addEventListener('resize', kick);
     read();
@@ -377,14 +392,50 @@ export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
     tick();
 
     return () => {
-      io.disconnect();
+      if (io) io.disconnect();
       window.removeEventListener('scroll', kick);
       window.removeEventListener('resize', kick);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [fixed, scrollLength]);
 
   const reveal = revealOf(progress);
+
+  if (fixed) {
+    return (
+      <div
+        className={`fixed inset-0 w-full h-full pointer-events-none z-0 overflow-hidden ${containerClassName} ${className}`}
+        style={{
+          background: beforeColor,
+          ...style,
+        }}
+      >
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full block pointer-events-none"
+          style={{ display: webgl ? 'block' : 'none' }}
+        />
+        {!webgl && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            style={{
+              background: staticBackground(
+                colors,
+                reveal,
+                waveHeight,
+                waveWidth,
+                waveCenter,
+                softness
+              ),
+            }}
+          />
+        )}
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div
