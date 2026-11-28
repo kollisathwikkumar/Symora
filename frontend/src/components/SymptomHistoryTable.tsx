@@ -6,6 +6,7 @@ import {
   Clock,
   AlertCircle,
   Languages,
+  Download,
 } from 'lucide-react';
 import { apiService } from '../services/api';
 import { Symptom } from '../types';
@@ -16,11 +17,15 @@ export interface SymptomHistoryTableProps {
   patientId: string;
   refreshTrigger?: number;
   onRefresh?: () => void;
+  onSymptomsLoaded?: (symptoms: Symptom[]) => void;
+  onOpenReport?: () => void;
 }
 
 export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
   patientId,
   refreshTrigger = 0,
+  onSymptomsLoaded,
+  onOpenReport,
 }) => {
   const [symptoms, setSymptoms] = useState<Symptom[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -34,6 +39,9 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
       setError(null);
       const data = await apiService.getSymptoms(patientId);
       setSymptoms(data);
+      if (onSymptomsLoaded) {
+        onSymptomsLoaded(data);
+      }
     } catch (err: any) {
       console.error('Failed to load symptom history:', err);
       setError(err.message || 'Could not retrieve patient symptom records.');
@@ -95,15 +103,27 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
               className="px-3 py-2 rounded-xl text-xs sm:text-sm border border-neutral-800 bg-neutral-950 text-white focus:outline-none focus:ring-1 focus:ring-white transition-colors"
             >
               <option value="all" className="bg-neutral-950 text-white">All Severities</option>
-              <option value="mild" className="bg-neutral-950 text-white">Mild (1–3)</option>
-              <option value="moderate" className="bg-neutral-950 text-white">Moderate (4–6)</option>
-              <option value="severe" className="bg-neutral-950 text-white">Severe (7–10)</option>
+              <option value="mild" className="bg-neutral-950 text-white">Severity 1–3</option>
+              <option value="moderate" className="bg-neutral-950 text-white">Severity 4–6</option>
+              <option value="severe" className="bg-neutral-950 text-white">Severity 7–10</option>
             </select>
           </div>
 
           <span className="text-xs text-neutral-300 font-semibold px-2.5 py-1.5 bg-neutral-950 rounded-xl border border-neutral-800">
             {filteredSymptoms.length} of {symptoms.length} logs
           </span>
+
+          {onOpenReport && (
+            <button
+              type="button"
+              onClick={onOpenReport}
+              className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors text-xs font-medium"
+              title="Download report"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Report</span>
+            </button>
+          )}
 
           <button
             type="button"
