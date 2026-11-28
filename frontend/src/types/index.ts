@@ -17,13 +17,21 @@ export interface SymptomCreateInput {
   patient_id: string;
   symptom_description: string;
   severity: number;
-  timestamp?: string;
 }
 
 export interface DailyAverage {
   date: string;
   average_severity: number;
   entry_count: number;
+}
+
+export interface SeverityBreakdown {
+  mild_count: number;
+  moderate_count: number;
+  severe_count: number;
+  mild_pct: number;
+  moderate_pct: number;
+  severe_pct: number;
 }
 
 export interface PatientAnalytics {
@@ -35,6 +43,7 @@ export interface PatientAnalytics {
   recorded_days_count: number;
   most_recent_date: string | null;
   daily_averages: DailyAverage[];
+  severity_breakdown?: SeverityBreakdown | null;
 }
 
 export interface VoiceTranscriptionResult {
@@ -52,4 +61,5 @@ export type MicrophoneState =
   | 'ready'
   | 'error';
 
-export const DEFAULT_PATIENT_ID = "00000000-0000-0000-0000-000000000001";
+export const DEMO_PATIENT_ID = "00000000-0000-0000-0000-000000000001";
+export const DEFAULT_PATIENT_ID = DEMO_PATIENT_ID;

@@ -6,11 +6,15 @@ from app.config import settings
 def normalize_database_url(url: str) -> str:
     """
     Ensure the DATABASE_URL has a compatible dialect/driver prefix.
+    - If placeholders like [YOUR-PASSWORD] are present, fall back to SQLite.
     - Replaces legacy postgres:// with postgresql://
     - If postgresql:// is provided without an explicit driver prefix, checks for psycopg (v3).
       If psycopg is not available but psycopg2 is installed, automatically maps to
       postgresql+psycopg2:// to avoid ModuleNotFoundError: No module named 'psycopg'.
     """
+    if "[YOUR-PASSWORD]" in url or "[YOUR-PROJECT" in url:
+        return "sqlite:///./symora.db"
+
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
 

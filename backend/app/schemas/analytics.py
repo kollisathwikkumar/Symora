@@ -10,6 +10,15 @@ class DailyAverage(BaseModel):
     entry_count: int
 
 
+class SeverityBreakdown(BaseModel):
+    mild_count: int = 0
+    moderate_count: int = 0
+    severe_count: int = 0
+    mild_pct: float = 0.0
+    moderate_pct: float = 0.0
+    severe_pct: float = 0.0
+
+
 class PatientAnalyticsResponse(BaseModel):
     patient_id: uuid.UUID
     total_entries: int
@@ -19,3 +28,4 @@ class PatientAnalyticsResponse(BaseModel):
     recorded_days_count: int
     most_recent_date: Optional[datetime] = None
     daily_averages: List[DailyAverage]
+    severity_breakdown: Optional[SeverityBreakdown] = None

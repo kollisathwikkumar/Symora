@@ -6,7 +6,6 @@ import { SymptomFormPage } from './pages/SymptomFormPage';
 import { SymptomHistoryPage } from './pages/SymptomHistoryPage';
 import { apiService } from './services/api';
 import { Patient, DEFAULT_PATIENT_ID } from './types';
-import { ShieldCheck, HeartPulse } from 'lucide-react';
 
 type Page = 'landing' | 'dashboard' | 'form' | 'history';
 
@@ -70,8 +69,10 @@ export const App: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  const isLanding = currentPage === 'landing';
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-black text-white selection:bg-white selection:text-black">
       {/* Navigation Bar */}
       <Navbar
         currentPage={currentPage}
@@ -84,7 +85,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content View */}
-      <main className="flex-1">
+      <main className={`flex-1 ${!isLanding ? 'pt-24 pb-12' : ''}`}>
         {currentPage === 'landing' && <LandingPage onNavigate={navigate} />}
         {currentPage === 'dashboard' && (
           <DashboardPage
@@ -115,27 +116,21 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-auto py-8">
+      {/* Pure Black & White Footer */}
+      <footer className="bg-black border-t border-neutral-900 text-neutral-400 mt-auto py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="flex items-center space-x-2">
-              <img src="/logo.png" alt="Symora Logo" className="w-5 h-5 object-contain" />
-              <span className="font-semibold text-slate-800">Symora Health Platform</span>
+              <img src="/logo.png" alt="Symora Logo" className="w-5 h-5 object-contain filter invert" />
+              <span className="font-semibold text-white">Symora Health Platform</span>
               <span>•</span>
-              <span>FastAPI & Supabase Architecture</span>
+              <span className="text-neutral-500">FastAPI & Supabase Architecture</span>
             </div>
 
-            <div className="flex items-center space-x-4">
-              <span className="flex items-center space-x-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>SraVaani-0.5-live Speech Engine</span>
-              </span>
+            <div className="flex items-center space-x-4 text-neutral-400">
+              <span>SraVaani Speech Engine</span>
               <span>•</span>
-              <span className="flex items-center space-x-1">
-                <HeartPulse className="w-3.5 h-3.5 text-brand-600" />
-                <span>Patient Telemetry</span>
-              </span>
+              <span>Patient Telemetry</span>
             </div>
           </div>
         </div>

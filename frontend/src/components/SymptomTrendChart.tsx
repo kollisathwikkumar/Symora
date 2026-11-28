@@ -1,11 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  TrendingUp,
-  AlertCircle,
-  RefreshCw,
-  PlusCircle
-} from 'lucide-react';
-import {
   LineChart,
   Line,
   XAxis,
@@ -16,6 +10,7 @@ import {
 } from 'recharts';
 import { apiService } from '../services/api';
 import { PatientAnalytics } from '../types';
+import { LiquidMetalButton } from './ui/liquid-metal-button';
 
 interface SymptomTrendChartProps {
   patientId: string;
@@ -73,35 +68,28 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
   const displayName = patientName || (patientId ? `${patientId.slice(0, 8)}...` : 'Selected Patient');
 
   return (
-    <div className={`bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5 ${className}`}>
+    <div className={`bg-neutral-900/90 rounded-xl p-6 border border-neutral-800 shadow-sm space-y-6 text-white ${className}`}>
       {/* Header & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-100 gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-neutral-800 gap-3">
         <div>
-          <div className="flex items-center space-x-2">
-            <TrendingUp className="w-5 h-5 text-brand-600" />
-            <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-            <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-brand-50 text-brand-700 border border-brand-200">
-              {days}d Window
-            </span>
+          <h2 className="text-lg font-bold text-white">{title}</h2>
+          <div className="text-xs text-neutral-400 mt-0.5">
+            {displayName} — {days} Day Window
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Visualizing longitudinal severity trend for <span className="font-semibold text-slate-700">{displayName}</span>.
-            Days without symptoms are omitted from the trend line.
-          </p>
         </div>
 
         {/* Range Buttons & Refresh */}
         <div className="flex items-center space-x-2 self-start sm:self-auto">
-          <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <div className="inline-flex rounded-lg bg-neutral-950 border border-neutral-800 p-1 text-xs font-semibold">
             {[7, 14, 30, 90].map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`px-2.5 py-1 rounded-lg transition-colors ${
+                className={`px-3 py-1 rounded-md transition-all ${
                   days === d
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-black shadow-xs font-bold'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
               >
                 {d}d
@@ -113,94 +101,82 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
             type="button"
             onClick={fetchAnalytics}
             disabled={loading}
-            title="Refresh trend chart"
-            className="p-1.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 rounded-lg border border-neutral-700 bg-neutral-900 hover:bg-neutral-800 text-xs font-semibold text-white transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? 'Refreshing...' : 'Refresh'}
           </button>
         </div>
       </div>
 
       {/* Summary Metrics Bar */}
       {analytics && analytics.total_entries > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50/75 p-3.5 rounded-xl border border-slate-100 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-neutral-950/80 p-4 rounded-xl border border-neutral-800 text-xs">
           <div>
-            <span className="text-slate-400 font-medium block">Total Entries</span>
-            <span className="text-base font-extrabold text-slate-800">{analytics.total_entries}</span>
+            <span className="text-neutral-400 font-semibold block uppercase tracking-wider text-[11px]">Total Entries</span>
+            <span className="text-xl font-bold text-white mt-0.5 block">{analytics.total_entries}</span>
           </div>
           <div>
-            <span className="text-slate-400 font-medium block">Avg Severity</span>
-            <span className="text-base font-extrabold text-brand-600">
+            <span className="text-neutral-400 font-semibold block uppercase tracking-wider text-[11px]">Avg Severity</span>
+            <span className="text-xl font-bold text-white mt-0.5 block">
               {analytics.average_severity !== null ? `${analytics.average_severity.toFixed(1)} / 10` : '—'}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 font-medium block">Severity Range</span>
-            <span className="text-base font-bold text-slate-700">
-              {analytics.lowest_severity ?? '—'} - {analytics.highest_severity ?? '—'}
+            <span className="text-neutral-400 font-semibold block uppercase tracking-wider text-[11px]">Severity Range</span>
+            <span className="text-xl font-bold text-white mt-0.5 block">
+              {analytics.lowest_severity !== null && analytics.highest_severity !== null
+                ? `${analytics.lowest_severity} – ${analytics.highest_severity}`
+                : '—'}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 font-medium block">Recorded Days</span>
-            <span className="text-base font-bold text-slate-700">
-              {analytics.recorded_days_count} of {days}d
+            <span className="text-neutral-400 font-semibold block uppercase tracking-wider text-[11px]">Recorded Days</span>
+            <span className="text-xl font-bold text-white mt-0.5 block">
+              {analytics.recorded_days_count} / {days}d
             </span>
           </div>
         </div>
       )}
 
-      {/* Chart Canvas or Loading / Error / Empty States */}
-      {loading ? (
-        <div className="h-64 flex flex-col items-center justify-center space-y-3">
-          <RefreshCw className="w-7 h-7 text-brand-600 animate-spin" />
-          <p className="text-xs text-slate-500">Calculating patient severity trend...</p>
-        </div>
-      ) : error ? (
-        <div className="p-6 rounded-xl bg-rose-50 border border-rose-200 text-center space-y-2">
-          <AlertCircle className="w-8 h-8 text-rose-600 mx-auto" />
-          <p className="text-sm font-bold text-rose-900">Failed to Load Trend Data</p>
-          <p className="text-xs text-rose-700">{error}</p>
-          <button
-            type="button"
-            onClick={fetchAnalytics}
-            className="mt-2 inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Retry</span>
-          </button>
-        </div>
-      ) : chartData.length > 0 ? (
-        <div className="h-72 w-full pt-2">
+      {/* Chart Canvas Area */}
+      <div className="w-full h-72">
+        {loading ? (
+          <div className="w-full h-full flex flex-col items-center justify-center space-y-2">
+            <p className="text-xs text-neutral-400 font-medium">Loading trend telemetry...</p>
+          </div>
+        ) : error ? (
+          <div className="w-full h-full flex flex-col items-center justify-center space-y-2 text-neutral-300">
+            <p className="text-xs font-semibold">{error}</p>
+          </div>
+        ) : chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#27272a" />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatShortDate}
-                stroke="#94a3b8"
+                stroke="#71717a"
                 fontSize={12}
                 tickLine={false}
+                axisLine={false}
               />
               <YAxis
-                domain={[1, 10]}
-                ticks={[1, 2, 4, 6, 8, 10]}
-                stroke="#94a3b8"
+                domain={[0, 10]}
+                ticks={[0, 2, 4, 6, 8, 10]}
+                stroke="#71717a"
                 fontSize={12}
                 tickLine={false}
+                axisLine={false}
               />
               <Tooltip
-                content={({ active, payload, label }) => {
+                content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     const data = payload[0].payload;
                     return (
-                      <div className="bg-slate-900 text-white px-3.5 py-2.5 rounded-xl shadow-lg text-xs space-y-1">
-                        <p className="font-semibold text-slate-200">{formatShortDate(label as string)}</p>
-                        <p className="text-brand-300 font-bold">
-                          Average Severity: {data.average_severity} / 10
-                        </p>
-                        <p className="text-slate-400">
-                          {data.entry_count} observation{data.entry_count > 1 ? 's' : ''} recorded
-                        </p>
+                      <div className="bg-neutral-950 border border-neutral-800 text-white p-3 rounded-lg shadow-2xl text-xs space-y-1">
+                        <p className="font-bold">{formatShortDate(data.date)}</p>
+                        <p className="text-white font-bold">Severity: {data.avg_severity} / 10</p>
+                        <p className="text-neutral-400">Entries: {data.entry_count}</p>
                       </div>
                     );
                   }
@@ -209,34 +185,28 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
               />
               <Line
                 type="monotone"
-                dataKey="average_severity"
-                stroke="#0284c7"
-                strokeWidth={3}
-                dot={{ r: 4, fill: '#0284c7', strokeWidth: 2, stroke: '#ffffff' }}
-                activeDot={{ r: 6, fill: '#0369a1' }}
+                dataKey="avg_severity"
+                stroke="#ffffff"
+                strokeWidth={2.5}
+                dot={{ fill: '#ffffff', r: 4, strokeWidth: 2, stroke: '#000000' }}
+                activeDot={{ r: 6, fill: '#ffffff', stroke: '#000000', strokeWidth: 2 }}
               />
             </LineChart>
           </ResponsiveContainer>
-        </div>
-      ) : (
-        <div className="h-60 flex flex-col items-center justify-center rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center p-6">
-          <TrendingUp className="w-10 h-10 text-slate-300 mb-2" />
-          <p className="text-sm font-semibold text-slate-700">No trend observations for this {days}-day period</p>
-          <p className="text-xs text-slate-500 max-w-sm mt-1">
-            No symptoms recorded for {displayName} within the selected window. Record an observation to generate severity telemetry.
-          </p>
-          {onNavigateToForm && (
-            <button
-              type="button"
-              onClick={onNavigateToForm}
-              className="mt-4 inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition-colors shadow-xs"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Record Symptom</span>
-            </button>
-          )}
-        </div>
-      )}
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center space-y-4">
+            <p className="text-sm font-semibold text-neutral-400">
+              No trend observations recorded for this {days}-day period.
+            </p>
+            {onNavigateToForm && (
+              <LiquidMetalButton
+                label="Record Symptom"
+                onClick={onNavigateToForm}
+              />
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

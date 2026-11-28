@@ -114,17 +114,17 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
             type="button"
             disabled={disabled}
             onClick={startRecording}
-            className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 hover:border-brand-300 transition-all shadow-sm group"
+            className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white border border-neutral-700 hover:border-neutral-600 transition-all shadow-sm group"
             title="Speak your symptoms using local SraVaani voice-to-text"
           >
-            <Mic className="w-4 h-4 text-brand-600 group-hover:scale-110 transition-transform" />
+            <Mic className="w-4 h-4 text-white group-hover:scale-110 transition-transform" />
             <span>Voice Input (SraVaani)</span>
           </button>
         )}
 
         {state === 'permission_required' && (
-          <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
-            <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+          <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 text-white border border-neutral-700">
+            <Loader2 className="w-4 h-4 animate-spin text-white" />
             <span>Requesting microphone access...</span>
           </div>
         )}
@@ -134,7 +134,7 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
             <button
               type="button"
               onClick={stopRecording}
-              className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-all animate-pulse"
+              className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-black shadow-sm transition-all animate-pulse"
               title="Click to stop and transcribe"
             >
               <MicOff className="w-4 h-4" />
@@ -142,15 +142,15 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
             </button>
 
             {/* Audio waveform meter */}
-            <div className="flex items-center space-x-1 px-2 py-1 bg-slate-100 rounded-md border border-slate-200">
-              <span className="text-[10px] text-slate-500 font-mono">16kHz</span>
+            <div className="flex items-center space-x-1 px-2 py-1 bg-neutral-900 rounded-md border border-neutral-700">
+              <span className="text-[10px] text-neutral-400 font-mono">16kHz</span>
               <div className="flex items-end space-x-0.5 h-4 w-12">
                 {[40, 70, 100, 60, 30].map((h, i) => {
                   const barHeight = Math.max(15, Math.min(100, audioLevel * h * 1.5));
                   return (
                     <div
                       key={i}
-                      className="w-1.5 bg-rose-500 rounded-sm transition-all duration-75"
+                      className="w-1.5 bg-white rounded-sm transition-all duration-75"
                       style={{ height: `${barHeight}%` }}
                     />
                   );
@@ -161,7 +161,7 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
             <button
               type="button"
               onClick={cancelRecording}
-              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg"
+              className="p-1.5 text-neutral-400 hover:text-white hover:bg-neutral-800 rounded-lg"
               title="Cancel recording"
             >
               <XCircle className="w-4 h-4" />
@@ -170,15 +170,15 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
         )}
 
         {state === 'processing' && (
-          <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-brand-50 text-brand-800 border border-brand-200 animate-pulse">
-            <Loader2 className="w-4 h-4 animate-spin text-brand-600" />
+          <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-800 text-white border border-neutral-700 animate-pulse">
+            <Loader2 className="w-4 h-4 animate-spin text-white" />
             <span>Transcribing with local SraVaani model...</span>
           </div>
         )}
 
         {state === 'ready' && (
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 text-white border border-neutral-700">
+            <CheckCircle2 className="w-4 h-4 text-white" />
             <span>Transcript inserted! You can review & edit.</span>
           </div>
         )}
@@ -188,9 +188,9 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
             <button
               type="button"
               onClick={startRecording}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100"
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-900 text-white border border-neutral-700 hover:bg-neutral-800"
             >
-              <Mic className="w-4 h-4 text-rose-600" />
+              <Mic className="w-4 h-4 text-white" />
               <span>Retry Voice</span>
             </button>
             <button
@@ -199,7 +199,7 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
                 setState('idle');
                 setErrorMessage(null);
               }}
-              className="text-xs text-slate-500 hover:text-slate-700 underline"
+              className="text-xs text-neutral-400 hover:text-white underline"
             >
               Dismiss
             </button>
@@ -208,8 +208,8 @@ export const MicrophoneButton: React.FC<MicrophoneButtonProps> = ({
       </div>
 
       {state === 'error' && errorMessage && (
-        <div className="flex items-start space-x-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
-          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+        <div className="flex items-start space-x-2 p-2.5 rounded-lg bg-neutral-900 border border-neutral-700 text-white text-xs">
+          <AlertCircle className="w-4 h-4 text-white shrink-0 mt-0.5" />
           <p>{errorMessage}</p>
         </div>
       )}

@@ -1,12 +1,12 @@
-import React from 'react';
-import { PlusCircle, LayoutDashboard, History, CheckCircle2, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, X } from 'lucide-react';
 import { Patient } from '../types';
-import { PatientSelector } from './PatientSelector';
 
-interface NavbarProps {
+export interface NavbarProps {
   currentPage: 'landing' | 'dashboard' | 'form' | 'history';
   onNavigate: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
-  backendOnline: boolean | null;
+  backendOnline?: boolean | null;
   selectedPatientId?: string;
   onSelectPatient?: (patientId: string) => void;
   patients?: Patient[];
@@ -16,127 +16,163 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentPage,
   onNavigate,
-  backendOnline,
-  selectedPatientId,
-  onSelectPatient,
-  patients = [],
-  onRefreshPatients,
 }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const heroThreshold = window.innerHeight * 0.75;
+      setScrolledPastHero(window.scrollY > heroThreshold);
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const navItems: Array<{ id: 'landing' | 'dashboard' | 'form' | 'history'; label: string }> = [
+    { id: 'landing', label: 'Overview' },
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'form', label: 'Symptom Tracker' },
+    { id: 'history', label: 'History' },
+  ];
+
+  const toggleMenu = () => setIsOpen(!isOpen);
+  const isHiddenOnLanding = currentPage === 'landing' && !scrolledPastHero;
+
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo & Brand */}
-          <div
-            onClick={() => onNavigate('landing')}
-            className="flex items-center space-x-3 cursor-pointer group"
+    <header
+      className={`fixed top-5 left-0 right-0 z-50 flex justify-center w-full px-4 transition-all duration-300 ease-out pointer-events-none ${
+        isHiddenOnLanding
+          ? 'opacity-0 -translate-y-12'
+          : 'opacity-100 translate-y-0'
+      }`}
+    >
+      {/* Compact, pure black/white floating pill */}
+      <div className="inline-flex items-center gap-6 sm:gap-8 px-6 py-2.5 bg-neutral-950/90 backdrop-blur-xl border border-neutral-800 rounded-full shadow-2xl relative z-10 pointer-events-auto">
+        
+        {/* Left Side: Logo */}
+        <div
+          onClick={() => onNavigate('landing')}
+          className="flex items-center cursor-pointer"
+          title="Symora Home"
+        >
+          <motion.div
+            className="w-7 h-7 flex items-center justify-center"
+            initial={{ scale: 0.8 }}
+            animate={{ scale: 1 }}
+            whileHover={{ rotate: 12, scale: 1.1 }}
+            transition={{ duration: 0.3 }}
           >
-            <div className="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center p-1.5 shadow-sm group-hover:scale-105 transition-transform">
-              <img
-                src="/logo.png"
-                alt="Symora Logo"
-                className="w-full h-full object-contain filter invert"
-              />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-xl font-bold tracking-tight text-slate-900 group-hover:text-brand-600 transition-colors">
-                  Symora
-                </span>
-                <span className="px-2 py-0.5 text-xs font-semibold uppercase tracking-wider bg-brand-50 text-brand-700 rounded-full border border-brand-200">
-                  Health
-                </span>
-              </div>
-              <p className="text-[10px] text-slate-500 font-medium">Digital Symptom Tracking</p>
-            </div>
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="flex items-center space-x-1 sm:space-x-2">
-            <button
-              onClick={() => onNavigate('landing')}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                currentPage === 'landing'
-                  ? 'bg-slate-100 text-slate-900 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              Overview
-            </button>
-
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                currentPage === 'dashboard'
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Dashboard</span>
-            </button>
-
-            <button
-              onClick={() => onNavigate('form')}
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                currentPage === 'form'
-                  ? 'bg-brand-600 text-white shadow-sm font-semibold'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-              title="Unified Symptom Input & Live History Table"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Symptom Tracker</span>
-            </button>
-
-            <button
-              onClick={() => onNavigate('history')}
-              className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                currentPage === 'history'
-                  ? 'bg-brand-50 text-brand-700 font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-              }`}
-            >
-              <History className="w-4 h-4" />
-              <span>History</span>
-            </button>
-          </nav>
-
-          {/* Patient Switcher & Status Indicators */}
-          <div className="hidden lg:flex items-center space-x-3">
-            {selectedPatientId && onSelectPatient && (
-              <div className="flex items-center space-x-1.5">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Patient:</span>
-                <PatientSelector
-                  patients={patients}
-                  selectedPatientId={selectedPatientId}
-                  onSelectPatient={onSelectPatient}
-                  onRefreshPatients={onRefreshPatients}
-                  compact={true}
-                />
-              </div>
-            )}
-
-            <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Voice AI Live</span>
-            </div>
-
-            {backendOnline === true && (
-              <div className="flex items-center space-x-1 text-xs text-emerald-600 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Online</span>
-              </div>
-            )}
-            {backendOnline === false && (
-              <div className="flex items-center space-x-1 text-xs text-rose-600 font-medium">
-                <AlertCircle className="w-3.5 h-3.5" />
-                <span>Offline</span>
-              </div>
-            )}
-          </div>
+            <img
+              src="/logo.png"
+              alt="Symora Logo"
+              className="w-6 h-6 object-contain filter invert drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]"
+            />
+          </motion.div>
         </div>
+
+        {/* Center: Desktop Navigation Links */}
+        <nav className="hidden md:flex items-center space-x-7">
+          {navItems.map((item) => {
+            const isActive = currentPage === item.id;
+            return (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+                whileHover={{ scale: 1.05 }}
+              >
+                <button
+                  onClick={() => onNavigate(item.id)}
+                  className={`text-sm tracking-tight transition-all duration-200 font-medium ${
+                    isActive
+                      ? 'text-white font-bold drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]'
+                      : 'text-neutral-400 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              </motion.div>
+            );
+          })}
+        </nav>
+
+        {/* Mobile Menu Button */}
+        <motion.button
+          className="md:hidden flex items-center p-1 text-neutral-400 hover:text-white focus:outline-none"
+          onClick={toggleMenu}
+          whileTap={{ scale: 0.9 }}
+          aria-label="Toggle navigation menu"
+        >
+          {isOpen ? <X className="h-5 w-5 text-white" /> : <Menu className="h-5 w-5 text-white" />}
+        </motion.button>
       </div>
+
+      {/* Mobile Menu Drawer Overlay */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            className="fixed inset-0 bg-black/95 backdrop-blur-2xl z-50 pt-20 px-6 md:hidden pointer-events-auto flex flex-col justify-start text-white"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+          >
+            <div className="flex items-center justify-between pb-6 border-b border-neutral-800">
+              <div
+                onClick={() => {
+                  onNavigate('landing');
+                  setIsOpen(false);
+                }}
+                className="flex items-center space-x-3 cursor-pointer"
+              >
+                <img src="/logo.png" alt="Symora Logo" className="w-8 h-8 object-contain filter invert" />
+                <span className="text-xl font-bold tracking-tight text-white">Symora</span>
+              </div>
+              <motion.button
+                className="p-2 text-neutral-400 hover:text-white"
+                onClick={toggleMenu}
+                whileTap={{ scale: 0.9 }}
+              >
+                <X className="h-6 w-6 text-white" />
+              </motion.button>
+            </div>
+
+            <div className="flex flex-col space-y-5 pt-8">
+              {navItems.map((item, i) => {
+                const isActive = currentPage === item.id;
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: i * 0.08 + 0.1 }}
+                    exit={{ opacity: 0, x: 20 }}
+                  >
+                    <button
+                      className={`text-lg font-semibold tracking-tight text-left w-full py-2 ${
+                        isActive ? 'text-white font-bold' : 'text-neutral-400 hover:text-white'
+                      }`}
+                      onClick={() => {
+                        onNavigate(item.id);
+                        setIsOpen(false);
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };
+
+export const Navbar1 = Navbar;
+export default Navbar;

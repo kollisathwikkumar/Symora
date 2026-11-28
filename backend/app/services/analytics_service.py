@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from typing import List, Dict
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from app.schemas.analytics import PatientAnalyticsResponse, DailyAverage
+from app.schemas.analytics import PatientAnalyticsResponse, DailyAverage, SeverityBreakdown
 from app.repositories.patient_repository import PatientRepository
 from app.repositories.symptom_repository import SymptomRepository
 
@@ -37,6 +37,7 @@ class AnalyticsService:
                 recorded_days_count=0,
                 most_recent_date=None,
                 daily_averages=[],
+                severity_breakdown=SeverityBreakdown(),
             )
 
         severities = [s.severity for s in symptoms]
@@ -44,6 +45,19 @@ class AnalyticsService:
         highest_severity = max(severities)
         lowest_severity = min(severities)
         most_recent_date = max(s.timestamp for s in symptoms)
+
+        # Severity breakdown
+        mild = sum(1 for s in severities if s <= 3)
+        moderate = sum(1 for s in severities if 4 <= s <= 6)
+        severe = sum(1 for s in severities if s >= 7)
+        severity_breakdown = SeverityBreakdown(
+            mild_count=mild,
+            moderate_count=moderate,
+            severe_count=severe,
+            mild_pct=round((mild / total_entries) * 100, 1) if total_entries else 0.0,
+            moderate_pct=round((moderate / total_entries) * 100, 1) if total_entries else 0.0,
+            severe_pct=round((severe / total_entries) * 100, 1) if total_entries else 0.0,
+        )
 
         # Group by date (YYYY-MM-DD)
         # Requirement: Do not represent days without entries as severity zero!
@@ -75,4 +89,5 @@ class AnalyticsService:
             recorded_days_count=len(date_groups),
             most_recent_date=most_recent_date,
             daily_averages=daily_averages,
+            severity_breakdown=severity_breakdown,
         )
