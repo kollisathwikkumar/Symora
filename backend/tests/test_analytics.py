@@ -1,5 +1,5 @@
 import uuid
-import time
+from datetime import datetime, timezone, timedelta
 from fastapi import status
 
 
@@ -16,21 +16,23 @@ def test_patient_analytics_empty(client, test_patient):
 
 
 def test_patient_analytics_with_entries(client, test_patient):
+    now = datetime.now(timezone.utc)
     client.post(
         "/api/symptoms",
         json={
             "patient_id": str(test_patient.id),
             "symptom_description": "Morning headache",
-            "severity": 4
+            "severity": 4,
+            "timestamp": (now - timedelta(hours=4)).isoformat()
         }
     )
-    time.sleep(0.005)
     client.post(
         "/api/symptoms",
         json={
             "patient_id": str(test_patient.id),
             "symptom_description": "Evening headache",
-            "severity": 8
+            "severity": 8,
+            "timestamp": now.isoformat()
         }
     )
 

@@ -2,6 +2,8 @@ import uuid
 import time
 from fastapi import status
 
+UNPROCESSABLE_STATUS = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
+
 
 def test_create_valid_symptom(client, test_patient):
     payload = {
@@ -28,7 +30,7 @@ def test_create_symptom_empty_description(client, test_patient):
         "severity": 5
     }
     response = client.post("/api/symptoms", json=payload)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == UNPROCESSABLE_STATUS
     data = response.json()
     assert data["success"] is False
 
@@ -40,7 +42,7 @@ def test_create_symptom_whitespace_only_description(client, test_patient):
         "severity": 5
     }
     response = client.post("/api/symptoms", json=payload)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == UNPROCESSABLE_STATUS
     data = response.json()
     assert data["success"] is False
 
@@ -52,7 +54,7 @@ def test_create_symptom_severity_below_one(client, test_patient):
         "severity": 0
     }
     response = client.post("/api/symptoms", json=payload)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == UNPROCESSABLE_STATUS
     data = response.json()
     assert data["success"] is False
 
@@ -64,7 +66,7 @@ def test_create_symptom_severity_above_ten(client, test_patient):
         "severity": 11
     }
     response = client.post("/api/symptoms", json=payload)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == UNPROCESSABLE_STATUS
     data = response.json()
     assert data["success"] is False
 
@@ -76,7 +78,7 @@ def test_create_symptom_decimal_severity(client, test_patient):
         "severity": 6.5
     }
     response = client.post("/api/symptoms", json=payload)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == UNPROCESSABLE_STATUS
     data = response.json()
     assert data["success"] is False
 
@@ -88,7 +90,7 @@ def test_create_symptom_invalid_patient_id_format(client):
         "severity": 5
     }
     response = client.post("/api/symptoms", json=payload)
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == UNPROCESSABLE_STATUS
 
 
 def test_create_symptom_nonexistent_patient(client):
@@ -110,6 +112,9 @@ def test_insert_five_symptoms_and_verify_chronological_order(client, test_patien
     2. All timestamps are unique.
     3. Ascending chronological order (oldest first, latest last).
     """
+    from datetime import datetime, timezone, timedelta
+    base_time = datetime.now(timezone.utc) - timedelta(hours=5)
+
     descriptions = [
         "Symptom 1: Morning fatigue",
         "Symptom 2: Throbbing headache",
@@ -126,14 +131,14 @@ def test_insert_five_symptoms_and_verify_chronological_order(client, test_patien
             json={
                 "patient_id": str(test_patient.id),
                 "symptom_description": desc,
-                "severity": i + 2
+                "severity": i + 2,
+                "timestamp": (base_time + timedelta(hours=i)).isoformat()
             }
         )
         assert res.status_code == status.HTTP_201_CREATED
         item = res.json()["data"]
         created_ids.append(item["id"])
         created_timestamps.append(item["timestamp"])
-        time.sleep(0.005)  # slight delay to ensure distinct timestamps
 
     # Verify all 5 records are retrieved
     get_res = client.get(f"/api/patients/{test_patient.id}/symptoms")

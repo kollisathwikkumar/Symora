@@ -1,14 +1,32 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class SymptomBase(BaseModel):
-    symptom_description: str
-    severity: int
-    original_transcript: Optional[str] = None
-    detected_language: Optional[str] = None
+    symptom_description: str = Field(
+        ...,
+        min_length=1,
+        max_length=2000,
+        description="Clinical description of observed symptom (max 2000 characters)"
+    )
+    severity: int = Field(
+        ...,
+        ge=1,
+        le=10,
+        description="Validated severity score from 1 (mild) to 10 (very severe)"
+    )
+    original_transcript: Optional[str] = Field(
+        None,
+        max_length=2000,
+        description="Original speech recognition transcript before translation (max 2000 characters)"
+    )
+    detected_language: Optional[str] = Field(
+        None,
+        max_length=64,
+        description="Language code detected by speech or translation pipeline"
+    )
 
 
 class SymptomCreate(SymptomBase):
@@ -20,7 +38,17 @@ class SymptomCreate(SymptomBase):
     def validate_description(cls, v: str) -> str:
         if not v or not v.strip():
             raise ValueError("Symptom description cannot be empty or whitespace only.")
-        return v.strip()
+        stripped = v.strip()
+        if len(stripped) > 2000:
+            raise ValueError("Symptom description cannot exceed 2000 characters.")
+        return stripped
+
+    @field_validator("original_transcript")
+    @classmethod
+    def validate_original_transcript(cls, v: Optional[str]) -> Optional[str]:
+        if v and len(v.strip()) > 2000:
+            raise ValueError("Original transcript cannot exceed 2000 characters.")
+        return v.strip() if v else None
 
     @field_validator("severity")
     @classmethod

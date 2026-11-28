@@ -27,3 +27,7 @@ dist/
 .coverage
 htmlcov/
 backend/backend.log
+
+# Agent / Tool harnesses
+.agents/
+skills-lock.json

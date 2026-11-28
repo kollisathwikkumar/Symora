@@ -71,3 +71,29 @@ def test_voice_translate_empty(client):
     data = response.json()
     assert data["success"] is True
     assert data["translated_text"] == ""
+
+
+def test_voice_transcribe_invalid_extension(client):
+    response = client.post(
+        "/api/voice/transcribe",
+        files={"file": ("malicious.exe", b"fake binary data", "application/octet-stream")}
+    )
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "unsupported audio format" in response.json()["detail"].lower()
+
+
+def test_voice_transcribe_invalid_mime_type(client):
+    response = client.post(
+        "/api/voice/transcribe",
+        files={"file": ("test.wav", b"content", "text/html")}
+    )
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "content type" in response.json()["detail"].lower()
+
+
+def test_voice_translate_excessive_length(client):
+    payload = {"text": "A" * 5001}
+    response = client.post("/api/voice/translate", json=payload)
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "maximum limit" in response.json()["detail"].lower()
+

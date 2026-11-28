@@ -48,7 +48,6 @@ class Symptom(Base):
         CheckConstraint("severity >= 1 AND severity <= 10", name="check_severity_range"),
         CheckConstraint("length(trim(symptom_description)) > 0", name="check_description_non_empty"),
         UniqueConstraint("patient_id", "timestamp", name="uq_patient_timestamp"),
-        Index("idx_symptoms_patient_timestamp", "patient_id", "timestamp"),
     )
 
     def __repr__(self):

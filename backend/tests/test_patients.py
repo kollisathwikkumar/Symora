@@ -33,6 +33,14 @@ def test_create_patient(client):
     assert get_res.json()["name"] == new_name
 
 
+def test_create_patient_whitespace_name(client):
+    res = client.post("/api/patients", json={"name": "   "})
+    assert res.status_code == 422
+    data = res.json()
+    assert data["success"] is False
+    assert "whitespace" in data["message"].lower() or "empty" in data["message"].lower()
+
+
 def test_get_nonexistent_patient(client):
     non_existent_id = uuid.uuid4()
     response = client.get(f"/api/patients/{non_existent_id}")

@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.models.symptom import Symptom
 
-client = TestClient(app)
+client = TestClient(app, headers={"Authorization": f"Bearer {settings.DEV_AUTH_TOKEN}"})
 
 
 @pytest.fixture(scope="module", autouse=True)

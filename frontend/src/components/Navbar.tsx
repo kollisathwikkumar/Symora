@@ -16,6 +16,7 @@ export interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentPage,
   onNavigate,
+  backendOnline,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
@@ -50,13 +51,15 @@ export const Navbar: React.FC<NavbarProps> = ({
       }`}
     >
       {/* Compact, pure black/white floating pill */}
-      <div className="inline-flex items-center gap-6 sm:gap-8 px-6 py-2.5 bg-neutral-950/90 backdrop-blur-xl border border-neutral-800 rounded-full shadow-2xl relative z-10 pointer-events-auto">
+      <div className="inline-flex items-center gap-5 sm:gap-7 px-5 py-2.5 bg-neutral-950/90 backdrop-blur-xl border border-neutral-800 rounded-full shadow-2xl relative z-10 pointer-events-auto">
         
-        {/* Left Side: Logo */}
-        <div
+        {/* Left Side: Logo Button */}
+        <button
+          type="button"
           onClick={() => onNavigate('landing')}
-          className="flex items-center cursor-pointer"
+          className="flex items-center cursor-pointer p-0.5 rounded-full focus:outline-none focus:ring-1 focus:ring-white"
           title="Symora Home"
+          aria-label="Symora Home"
         >
           <motion.div
             className="w-7 h-7 flex items-center justify-center"
@@ -71,10 +74,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="w-6 h-6 object-contain filter invert drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]"
             />
           </motion.div>
-        </div>
+        </button>
 
         {/* Center: Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center space-x-7">
+        <nav className="hidden md:flex items-center space-x-7" aria-label="Main Navigation">
           {navItems.map((item) => {
             const isActive = currentPage === item.id;
             return (
@@ -86,12 +89,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 whileHover={{ scale: 1.05 }}
               >
                 <button
+                  type="button"
                   onClick={() => onNavigate(item.id)}
                   className={`text-sm tracking-tight transition-all duration-200 font-medium ${
                     isActive
                       ? 'text-white font-bold drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]'
                       : 'text-neutral-400 hover:text-white'
                   }`}
+                  aria-current={isActive ? 'page' : undefined}
                 >
                   {item.label}
                 </button>
@@ -99,6 +104,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             );
           })}
         </nav>
+
+        {/* Backend Status Indicator */}
+        {backendOnline !== null && backendOnline !== undefined && (
+          <div
+            className="hidden sm:flex items-center space-x-1.5 pl-1 text-[11px] font-medium"
+            title={backendOnline ? 'Backend service online' : 'Backend service unreachable'}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                backendOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-500'
+              }`}
+            />
+            <span className="text-neutral-500 text-[10px]">
+              {backendOnline ? 'Live' : 'Offline'}
+            </span>
+          </div>
+        )}
 
         {/* Mobile Menu Button */}
         <motion.button
@@ -122,20 +144,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           >
             <div className="flex items-center justify-between pb-6 border-b border-neutral-800">
-              <div
+              <button
+                type="button"
                 onClick={() => {
                   onNavigate('landing');
                   setIsOpen(false);
                 }}
-                className="flex items-center space-x-3 cursor-pointer"
+                className="flex items-center space-x-3 cursor-pointer text-left focus:outline-none"
+                aria-label="Symora Home"
               >
                 <img src="/logo.png" alt="Symora Logo" className="w-8 h-8 object-contain filter invert" />
                 <span className="text-xl font-bold tracking-tight text-white">Symora</span>
-              </div>
+              </button>
               <motion.button
                 className="p-2 text-neutral-400 hover:text-white"
                 onClick={toggleMenu}
                 whileTap={{ scale: 0.9 }}
+                aria-label="Close navigation menu"
               >
                 <X className="h-6 w-6 text-white" />
               </motion.button>
@@ -153,6 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     exit={{ opacity: 0, x: 20 }}
                   >
                     <button
+                      type="button"
                       className={`text-lg font-semibold tracking-tight text-left w-full py-2 ${
                         isActive ? 'text-white font-bold' : 'text-neutral-400 hover:text-white'
                       }`}
@@ -160,6 +186,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         onNavigate(item.id);
                         setIsOpen(false);
                       }}
+                      aria-current={isActive ? 'page' : undefined}
                     >
                       {item.label}
                     </button>
@@ -174,5 +201,4 @@ export const Navbar: React.FC<NavbarProps> = ({
   );
 };
 
-export const Navbar1 = Navbar;
 export default Navbar;

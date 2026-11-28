@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Uuid
+from sqlalchemy import Column, String, DateTime, Uuid, CheckConstraint
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -21,6 +21,10 @@ class Patient(Base):
         back_populates="patient",
         cascade="all, delete-orphan",
         order_by="Symptom.timestamp.asc()"
+    )
+
+    __table_args__ = (
+        CheckConstraint("length(trim(name)) > 0", name="check_patient_name_non_empty"),
     )
 
     def __repr__(self):

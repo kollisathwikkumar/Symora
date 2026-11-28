@@ -6,7 +6,6 @@ import {
   RotateCcw,
   LayoutDashboard,
   History,
-  UserPlus,
   X,
   Languages,
   Loader2,
@@ -16,7 +15,7 @@ import { Patient, DEFAULT_PATIENT_ID, SymptomCreateInput } from '../types';
 import { getLanguageName } from '../lib/languages';
 import { MicrophoneButton } from '../components/MicrophoneButton';
 import { SeverityBadge } from '../components/SeverityBadge';
-import { PatientSelector } from '../components/PatientSelector';
+import { PatientHeaderControl } from '../components/PatientSelector';
 
 interface FormErrorState {
   title: string;
@@ -49,7 +48,6 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<FormErrorState | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [showPatientModal, setShowPatientModal] = useState<boolean>(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
@@ -217,43 +215,12 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Symptom Tracker</h1>
           <div className="h-4 w-px bg-neutral-800 hidden sm:block" />
 
-          {/* Inline Patient Selector */}
-          <div className="flex items-center space-x-1.5">
-            <select
-              value={selectedPatientId}
-              onChange={(e) => {
-                if (e.target.value === '__manage__') {
-                  setShowPatientModal(true);
-                } else {
-                  onSelectPatient(e.target.value);
-                }
-              }}
-              className="bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-xl px-2.5 py-1.5 font-medium focus:outline-none focus:ring-1 focus:ring-white transition-colors max-w-[160px] sm:max-w-[220px] truncate"
-            >
-              {patients.map((p) => (
-                <option key={p.id} value={p.id} className="bg-neutral-950 text-white">
-                  {p.name}
-                </option>
-              ))}
-              {!patients.some((p) => p.id === selectedPatientId) && (
-                <option value={selectedPatientId} className="bg-neutral-950 text-white">
-                  {selectedPatientId.slice(0, 8)}...
-                </option>
-              )}
-              <option value="__manage__" className="bg-neutral-950 text-neutral-400">
-                + Manage Patients...
-              </option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setShowPatientModal(true)}
-              className="p-1.5 rounded-lg bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-white transition-colors"
-              title="Add or manage patients"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <PatientHeaderControl
+            patients={patients}
+            selectedPatientId={selectedPatientId}
+            onSelectPatient={onSelectPatient}
+            onRefreshPatients={onRefreshPatients}
+          />
         </div>
 
         {/* Action Controls */}
@@ -483,34 +450,6 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
           </div>
         </div>
       </form>
-
-      {/* Patient Management Modal (Zero footprint unless opened) */}
-      {showPatientModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 sm:p-6 max-w-md sm:max-w-lg w-full shadow-2xl relative text-white space-y-4 overflow-hidden">
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-              <h3 className="font-bold text-sm sm:text-base text-white">Select or Register Patient</h3>
-              <button
-                type="button"
-                onClick={() => setShowPatientModal(false)}
-                className="text-neutral-400 hover:text-white p-1 rounded-lg hover:bg-neutral-800 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <PatientSelector
-              patients={patients}
-              selectedPatientId={selectedPatientId}
-              onSelectPatient={(id) => {
-                onSelectPatient(id);
-                setShowPatientModal(false);
-              }}
-              onRefreshPatients={onRefreshPatients}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 };

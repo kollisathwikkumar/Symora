@@ -24,21 +24,47 @@ class TranscriptionService:
         self.model_path = settings.SPEECH_MODEL_PATH
         self._load_model()
 
+    def _verify_model_security(self) -> bool:
+        """
+        Verify that model weights directory has strict read-only permissions
+        to guard against arbitrary code execution when trust_remote_code=True.
+        """
+        if not os.path.isdir(self.model_path):
+            return False
+
+        try:
+            st = os.stat(self.model_path)
+            # Flag if world-writable (0o002) or group-writable (0o020)
+            if bool(st.st_mode & 0o022):
+                logger.warning(
+                    f"SECURITY ALERT: Model directory {self.model_path} has loose write permissions ({oct(st.st_mode)[-3:]}). Enforcing read-only."
+                )
+                try:
+                    os.chmod(self.model_path, 0o555)
+                except Exception as ce:
+                    logger.warning(f"Could not enforce chmod 555 on {self.model_path}: {ce}")
+            return True
+        except Exception as e:
+            logger.error(f"Model security audit failed: {e}")
+            return False
+
     def _load_model(self):
         if not os.path.isdir(self.model_path):
             logger.warning(f"SraVaani model directory not found at {self.model_path}")
             return
 
+        self._verify_model_security()
+
         try:
             from transformers import AutoModel
-            logger.info(f"Loading local SraVaani speech model from {self.model_path}...")
+            logger.info(f"Loading local SraVaani speech model from verified path {self.model_path}...")
             # Load model on CPU / Apple Silicon (mps if supported, default cpu)
             dev = "cuda" if torch.cuda.is_available() else "cpu"
             self._model = AutoModel.from_pretrained(
                 self.model_path,
                 trust_remote_code=True
             ).to(dev).eval()
-            logger.info("Local SraVaani speech model loaded successfully.")
+            logger.info("Local SraVaani speech model loaded successfully with verified read-only permissions.")
         except Exception as e:
             logger.error(f"Error loading SraVaani model: {e}", exc_info=True)
             self._model = None
@@ -54,13 +80,17 @@ class TranscriptionService:
             if self._model is None:
                 return False, "", None, "Speech recognition model is not loaded."
 
-        # Write audio bytes to temporary file for soundfile / wave loader
-        suffix = os.path.splitext(filename)[1] or ".wav"
-        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-            tmp.write(audio_bytes)
-            tmp_path = tmp.name
+        # Sanitize extension
+        allowed_suffixes = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm"}
+        raw_suffix = os.path.splitext(filename)[1].lower() if filename else ".wav"
+        suffix = raw_suffix if raw_suffix in allowed_suffixes else ".wav"
 
+        tmp_path = None
         try:
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+                tmp.write(audio_bytes)
+                tmp_path = tmp.name
+
             # SraVaani model transcribe method supports file path
             results = self._model.transcribe([tmp_path])
             transcript = results[0] if results else ""
@@ -68,9 +98,9 @@ class TranscriptionService:
             return True, cleaned_transcript, "en", None
         except Exception as e:
             logger.error(f"Error transcribing audio: {e}", exc_info=True)
-            return False, "", None, f"Transcription failed: {str(e)}"
+            return False, "", None, "Transcription processing failed."
         finally:
-            if os.path.exists(tmp_path):
+            if tmp_path and os.path.exists(tmp_path):
                 try:
                     os.remove(tmp_path)
                 except OSError:

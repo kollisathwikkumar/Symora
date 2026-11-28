@@ -1,5 +1,6 @@
 import uuid
 import time
+import logging
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
@@ -9,6 +10,8 @@ from app.models.symptom import Symptom
 from app.schemas.symptom import SymptomCreate
 from app.repositories.patient_repository import PatientRepository
 from app.repositories.symptom_repository import SymptomRepository
+
+logger = logging.getLogger(__name__)
 
 
 class SymptomService:
@@ -35,13 +38,15 @@ class SymptomService:
                 translator = TranslationService.get_instance()
                 lang_code, _ = translator.detect_indic_language(desc)
                 if lang_code != "eng_Latn":
-                    success, translated, _, _, _ = translator.translate_to_english(desc, src_lang=lang_code)
+                    success, translated, _, _, t_err = translator.translate_to_english(desc, src_lang=lang_code)
                     if success and translated:
                         orig_transcript = desc
                         desc = translated
                         det_lang = lang_code
-            except Exception:
-                pass
+                    elif t_err:
+                        logger.warning(f"Indic translation notice: {t_err}")
+            except Exception as e:
+                logger.warning(f"Auto-translation skipped due to error: {e}")
 
         # Case 1: Client specified a custom or back-dated timestamp
         if symptom_in.timestamp is not None:

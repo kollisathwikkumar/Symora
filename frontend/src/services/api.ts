@@ -8,6 +8,7 @@ import {
 } from '../types';
 
 const API_BASE = '/api';
+const DEFAULT_DEV_TOKEN = 'symora-dev-clinician-secret-token-2026';
 
 export class ApiError extends Error {
   status: number;
@@ -19,6 +20,26 @@ export class ApiError extends Error {
     this.data = data;
     this.name = 'ApiError';
   }
+}
+
+function getAuthToken(): string {
+  try {
+    const saved = localStorage.getItem('symora_auth_token');
+    if (saved && saved.trim()) {
+      return saved.trim();
+    }
+  } catch {
+    // localStorage not accessible
+  }
+  return DEFAULT_DEV_TOKEN;
+}
+
+function getHeaders(customHeaders: Record<string, string> = {}): Record<string, string> {
+  const token = getAuthToken();
+  return {
+    ...customHeaders,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
@@ -41,62 +62,84 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 export const apiService = {
+  setAuthToken(token: string) {
+    try {
+      localStorage.setItem('symora_auth_token', token);
+    } catch {
+      // ignore
+    }
+  },
+
+  getAuthToken(): string {
+    return getAuthToken();
+  },
+
   async getHealth(): Promise<{ status: string; database: string }> {
     const res = await fetch('/health');
     return handleResponse(res);
   },
 
   async getPatients(): Promise<Patient[]> {
-    const res = await fetch(`${API_BASE}/patients`);
+    const res = await fetch(`${API_BASE}/patients`, {
+      headers: getHeaders(),
+    });
     return handleResponse<Patient[]>(res);
   },
 
   async createPatient(name: string, id?: string): Promise<Patient> {
     const res = await fetch(`${API_BASE}/patients`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ name, id }),
     });
     return handleResponse<Patient>(res);
   },
 
   async getPatient(patientId: string): Promise<Patient> {
-    const res = await fetch(`${API_BASE}/patients/${patientId}`);
+    const res = await fetch(`${API_BASE}/patients/${encodeURIComponent(patientId)}`, {
+      headers: getHeaders(),
+    });
     return handleResponse<Patient>(res);
   },
 
   async getSymptoms(patientId: string, limit?: number, offset?: number): Promise<Symptom[]> {
-    let url = `${API_BASE}/symptoms?patient_id=${patientId}`;
-    if (limit !== undefined) url += `&limit=${limit}`;
-    if (offset !== undefined) url += `&offset=${offset}`;
-    const res = await fetch(url);
+    let url = `${API_BASE}/symptoms?patient_id=${encodeURIComponent(patientId)}`;
+    if (limit !== undefined) url += `&limit=${encodeURIComponent(limit)}`;
+    if (offset !== undefined) url += `&offset=${encodeURIComponent(offset)}`;
+    const res = await fetch(url, {
+      headers: getHeaders(),
+    });
     return handleResponse<Symptom[]>(res);
   },
 
   async getRecentSymptoms(patientId: string, limit = 5): Promise<Symptom[]> {
-    const res = await fetch(`${API_BASE}/patients/${patientId}/recent?limit=${limit}`);
+    const res = await fetch(`${API_BASE}/patients/${encodeURIComponent(patientId)}/recent?limit=${encodeURIComponent(limit)}`, {
+      headers: getHeaders(),
+    });
     return handleResponse<Symptom[]>(res);
   },
 
   async getAnalytics(patientId: string, days = 30): Promise<PatientAnalytics> {
-    const res = await fetch(`${API_BASE}/patients/${patientId}/analytics?days=${days}`);
+    const res = await fetch(`${API_BASE}/patients/${encodeURIComponent(patientId)}/analytics?days=${encodeURIComponent(days)}`, {
+      headers: getHeaders(),
+    });
     return handleResponse<PatientAnalytics>(res);
   },
 
   async getTrends(patientId?: string, days = 30): Promise<PatientAnalytics> {
     const url = patientId
-      ? `${API_BASE}/patients/${patientId}/analytics?days=${days}`
-      : `${API_BASE}/analytics?days=${days}`;
-    const res = await fetch(url);
+      ? `${API_BASE}/patients/${encodeURIComponent(patientId)}/analytics?days=${encodeURIComponent(days)}`
+      : `${API_BASE}/analytics?days=${encodeURIComponent(days)}`;
+    const res = await fetch(url, {
+      headers: getHeaders(),
+    });
     return handleResponse<PatientAnalytics>(res);
   },
 
   async createSymptom(input: SymptomCreateInput): Promise<{ success: boolean; message: string; data: Symptom }> {
     const res = await fetch(`${API_BASE}/symptoms`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(input),
     });
     return handleResponse<{ success: boolean; message: string; data: Symptom }>(res);
@@ -108,6 +151,7 @@ export const apiService = {
 
     const res = await fetch(`${API_BASE}/voice/transcribe`, {
       method: 'POST',
+      headers: getHeaders(),
       body: formData,
     });
     return handleResponse<VoiceTranscriptionResult>(res);
@@ -116,7 +160,7 @@ export const apiService = {
   async translateText(text: string, srcLang?: string): Promise<TranslationResult> {
     const res = await fetch(`${API_BASE}/voice/translate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ text, src_lang: srcLang }),
     });
     return handleResponse<TranslationResult>(res);

@@ -36,7 +36,6 @@ export const App: React.FC = () => {
     loadPatients();
   }, []);
 
-  // Synchronize hash with current page
   const navigate = (page: Page) => {
     setCurrentPage(page);
     window.location.hash = page;
@@ -54,7 +53,6 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Periodic health check
   useEffect(() => {
     const checkStatus = async () => {
       try {
@@ -74,10 +72,8 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen relative flex flex-col bg-black text-white selection:bg-white selection:text-black overflow-hidden">
-      {/* Background Interactive GridPulse */}
       <GridPulse className="opacity-75 z-0 pointer-events-none" />
 
-      {/* Navigation Bar */}
       <Navbar
         currentPage={currentPage}
         onNavigate={navigate}
@@ -88,7 +84,6 @@ export const App: React.FC = () => {
         onRefreshPatients={loadPatients}
       />
 
-      {/* Main Content View */}
       <main
         className={`flex-1 min-h-0 relative z-10 ${
           isLanding
@@ -126,7 +121,6 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Pure Black & White Footer */}
       <footer className="bg-black border-t border-neutral-900 text-neutral-400 mt-auto py-2.5 shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">

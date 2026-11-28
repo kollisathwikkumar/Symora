@@ -1,0 +1,183 @@
+import os
+import uuid
+from datetime import datetime, timezone, timedelta
+from typing import Optional, Dict, Any
+import jwt
+from fastapi import Depends, HTTPException, Security, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from pydantic import BaseModel, Field
+
+from app.config import settings
+
+security_bearer = HTTPBearer(auto_error=False)
+
+
+class AuthenticatedUser(BaseModel):
+    user_id: uuid.UUID
+    role: str = Field(default="patient", description="Role: 'patient', 'clinician', or 'admin'")
+    patient_id: Optional[uuid.UUID] = Field(default=None, description="Bound patient ID if role is patient")
+    email: Optional[str] = None
+
+
+def get_jwt_secret() -> str:
+    """Return JWT secret from settings or environment."""
+    return getattr(settings, "JWT_SECRET", "symora-secure-jwt-secret-key-change-in-production-2026")
+
+
+def create_access_token(
+    user_id: uuid.UUID,
+    role: str = "patient",
+    patient_id: Optional[uuid.UUID] = None,
+    expires_delta: Optional[timedelta] = None,
+    extra_claims: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Generate signed JWT access token."""
+    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(hours=24))
+    payload: Dict[str, Any] = {
+        "sub": str(user_id),
+        "role": role,
+        "patient_id": str(patient_id) if patient_id else (str(user_id) if role == "patient" else None),
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+        "iss": "symora-health-auth",
+        "aud": "authenticated"
+    }
+    if extra_claims:
+        payload.update(extra_claims)
+
+    token = jwt.encode(payload, get_jwt_secret(), algorithm="HS256")
+    return token
+
+
+def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Security(security_bearer),
+) -> AuthenticatedUser:
+    """
+    Authenticate request via Bearer token (JWT or development token).
+    Enforces authentication on all protected medical endpoints.
+    """
+    if not credentials or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required. Missing Bearer token in Authorization header.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token = credentials.credentials.strip()
+
+    # Support development and testing tokens
+    dev_token = getattr(settings, "DEV_AUTH_TOKEN", "symora-dev-clinician-secret-token-2026")
+    if token == dev_token or token == "dev-clinician-token":
+        default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
+        return AuthenticatedUser(
+            user_id=default_id,
+            role="clinician",
+            patient_id=default_id,
+            email="clinician@symora.health"
+        )
+
+    if token == "dev-patient-token":
+        default_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
+        return AuthenticatedUser(
+            user_id=default_id,
+            role="patient",
+            patient_id=default_id,
+            email="patient@symora.health"
+        )
+
+    # Decode and verify JWT
+    try:
+        # First attempt with application JWT secret
+        payload = jwt.decode(
+            token,
+            get_jwt_secret(),
+            algorithms=["HS256"],
+            options={"verify_aud": False}
+        )
+    except jwt.PyJWTError:
+        # Also try decoding Supabase Anon / Service JWT if configured
+        supabase_secret = getattr(settings, "SUPABASE_JWT_SECRET", None)
+        if supabase_secret:
+            try:
+                payload = jwt.decode(
+                    token,
+                    supabase_secret,
+                    algorithms=["HS256"],
+                    options={"verify_aud": False}
+                )
+            except jwt.PyJWTError:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid or expired authentication token.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired authentication token.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    sub = payload.get("sub")
+    if not sub:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token: missing subject (sub) claim.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    try:
+        user_uuid = uuid.UUID(str(sub))
+    except ValueError:
+        # Generate stable UUID from string if needed
+        user_uuid = uuid.uuid5(uuid.NAMESPACE_DNS, str(sub))
+
+    role = payload.get("role", "patient")
+    # In Supabase tokens, role might be 'authenticated' or in user_metadata
+    user_metadata = payload.get("user_metadata", {})
+    if isinstance(user_metadata, dict):
+        role = user_metadata.get("role", role)
+
+    patient_id_claim = payload.get("patient_id") or (user_metadata.get("patient_id") if isinstance(user_metadata, dict) else None)
+    parsed_patient_id = None
+    if patient_id_claim:
+        try:
+            parsed_patient_id = uuid.UUID(str(patient_id_claim))
+        except ValueError:
+            parsed_patient_id = None
+    elif role == "patient":
+        parsed_patient_id = user_uuid
+
+    return AuthenticatedUser(
+        user_id=user_uuid,
+        role=role,
+        patient_id=parsed_patient_id,
+        email=payload.get("email")
+    )
+
+
+def verify_patient_access(
+    patient_id: uuid.UUID,
+    current_user: AuthenticatedUser,
+) -> None:
+    """
+    Tenant isolation & IDOR / BOLA defense:
+    Verifies that the authenticated caller has authorization to access or mutate
+    health records for the specified patient_id.
+    - Clinicians and administrators can access any patient.
+    - Patient users are strictly isolated to their own patient_id.
+    """
+    if current_user.role in ("clinician", "admin", "service_role"):
+        return
+
+    # Patient users may only access their assigned patient_id
+    if current_user.patient_id and current_user.patient_id == patient_id:
+        return
+
+    if current_user.user_id == patient_id:
+        return
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=f"Access forbidden: You do not have permission to view or modify health records for patient '{patient_id}'."
+    )

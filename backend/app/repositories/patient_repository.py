@@ -15,7 +15,11 @@ class PatientRepository:
 
     @staticmethod
     def create(db: Session, patient: Patient) -> Patient:
-        db.add(patient)
-        db.commit()
-        db.refresh(patient)
-        return patient
+        try:
+            db.add(patient)
+            db.commit()
+            db.refresh(patient)
+            return patient
+        except Exception:
+            db.rollback()
+            raise

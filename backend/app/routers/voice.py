@@ -1,4 +1,9 @@
-from fastapi import APIRouter, File, UploadFile, status, HTTPException
+import io
+import os
+import logging
+import soundfile as sf
+from fastapi import APIRouter, File, UploadFile, Depends, status, HTTPException
+from app.auth import get_current_user, AuthenticatedUser
 from app.schemas.voice import (
     VoiceTranscriptionResponse,
     TranslationRequest,
@@ -7,16 +12,84 @@ from app.schemas.voice import (
 from app.services.transcription_service import TranscriptionService
 from app.services.translation_service import TranslationService
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/voice", tags=["Voice"])
+
+# Maximum allowed audio upload size: 25 MB
+MAX_AUDIO_FILE_SIZE = 25 * 1024 * 1024
+# Maximum allowed audio duration: 90 seconds (SYM-SEC-04 OOM bomb prevention)
+MAX_AUDIO_DURATION_SECONDS = 90.0
+ALLOWED_AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".aac"}
+
+
+def validate_audio_container_and_duration(content: bytes, filename: str) -> float:
+    """
+    Validate audio container signature (magic bytes) and duration to guard against
+    decompression bombs and corrupt memory allocation (SYM-SEC-04).
+    """
+    if len(content) < 12:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid audio payload: file too small to contain valid audio container headers."
+        )
+
+    # 1. Magic byte verification
+    is_valid_magic = False
+    # WAV: RIFF....WAVE
+    if content[:4] == b"RIFF" and content[8:12] == b"WAVE":
+        is_valid_magic = True
+    # MP3: ID3 or frame sync
+    elif content[:3] == b"ID3" or (content[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xfa")):
+        is_valid_magic = True
+    # OGG: OggS
+    elif content[:4] == b"OggS":
+        is_valid_magic = True
+    # FLAC: fLaC
+    elif content[:4] == b"fLaC":
+        is_valid_magic = True
+    # WebM / MKV
+    elif content[:4] == b"\x1a\x45\xdf\xa3":
+        is_valid_magic = True
+
+    if not is_valid_magic:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid audio format: unrecognized audio container signature (magic bytes)."
+        )
+
+    # 2. Duration inspection via soundfile
+    try:
+        with sf.SoundFile(io.BytesIO(content)) as snd:
+            duration_sec = float(len(snd)) / float(snd.samplerate)
+            if duration_sec > MAX_AUDIO_DURATION_SECONDS:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Audio duration of {duration_sec:.1f} seconds exceeds maximum allowed threshold of {int(MAX_AUDIO_DURATION_SECONDS)} seconds."
+                )
+            return duration_sec
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Fallback for formats not supported by libsndfile build (e.g. some webm codecs)
+        if content[:4] == b"\x1a\x45\xdf\xa3":
+            return 0.0
+        logger.warning(f"Audio container parsing error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid audio file: audio container is corrupt or unreadable."
+        )
 
 
 @router.post("/transcribe", response_model=VoiceTranscriptionResponse)
 async def transcribe_audio(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    current_user: AuthenticatedUser = Depends(get_current_user)
 ):
     """
     Transcribe audio recorded from the microphone using the local SraVaani model,
     and automatically translate any Indic speech (e.g. Telugu) to English via IndicTrans2.
+    Includes security validation for file size, MIME type, magic bytes, and duration threshold.
     """
     if not file:
         raise HTTPException(
@@ -24,8 +97,43 @@ async def transcribe_audio(
             detail="No audio file provided in request."
         )
 
+    # Sanitize and validate file extension
+    raw_filename = file.filename or "audio.wav"
+    safe_filename = os.path.basename(raw_filename)
+    ext = os.path.splitext(safe_filename)[1].lower()
+
+    if ext and ext not in ALLOWED_AUDIO_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported audio format '{ext}'. Supported formats: {', '.join(sorted(ALLOWED_AUDIO_EXTENSIONS))}"
+        )
+
+    # Validate MIME type if provided
+    if file.content_type and not (file.content_type.startswith("audio/") or file.content_type in ["application/octet-stream"]):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid content type '{file.content_type}'. Must be a valid audio MIME type."
+        )
+
     try:
-        content = await file.read()
+        # Stream read in chunks to guard against memory exhaustion
+        chunks = []
+        total_size = 0
+        chunk_size = 1024 * 1024  # 1MB chunks
+
+        while True:
+            chunk = await file.read(chunk_size)
+            if not chunk:
+                break
+            total_size += len(chunk)
+            if total_size > MAX_AUDIO_FILE_SIZE:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail=f"Audio file exceeds maximum size limit of {MAX_AUDIO_FILE_SIZE // (1024 * 1024)}MB."
+                )
+            chunks.append(chunk)
+
+        content = b"".join(chunks)
         if len(content) == 0:
             return VoiceTranscriptionResponse(
                 success=False,
@@ -33,17 +141,20 @@ async def transcribe_audio(
                 message="Audio file is empty."
             )
 
+        # Inspect audio magic bytes and duration threshold (SYM-SEC-04)
+        validate_audio_container_and_duration(content, safe_filename)
+
         service = TranscriptionService.get_instance()
         success, transcript, lang, err = service.transcribe_audio_bytes(
             audio_bytes=content,
-            filename=file.filename or "audio.wav"
+            filename=safe_filename
         )
 
         if not success:
             return VoiceTranscriptionResponse(
                 success=False,
                 transcript="",
-                message=err or "Transcription failed."
+                message="Transcription failed. Please ensure speech is audible and retry."
             )
 
         # Run IndicTrans2 translation to English
@@ -53,13 +164,15 @@ async def transcribe_audio(
 
         try:
             translator = TranslationService.get_instance()
-            t_ok, t_text, t_code, t_name, _ = translator.translate_to_english(transcript)
+            t_ok, t_text, t_code, t_name, t_err = translator.translate_to_english(transcript)
             if t_ok and t_text:
                 translated_text = t_text
                 lang_code = t_code
                 lang_name = t_name
-        except Exception:
-            pass
+            elif t_err:
+                logger.warning(f"Translation returned notice: {t_err}")
+        except Exception as te:
+            logger.warning(f"Voice transcription auto-translation skipped due to error: {te}", exc_info=True)
 
         return VoiceTranscriptionResponse(
             success=True,
@@ -70,19 +183,25 @@ async def transcribe_audio(
             language_name=lang_name,
             message="Transcription and translation completed successfully."
         )
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.error(f"Server error during voice transcription: {e}", exc_info=True)
         return VoiceTranscriptionResponse(
             success=False,
             transcript="",
-            message=f"Server error during voice transcription: {str(e)}"
+            message="An internal server error occurred while processing audio. Please retry."
         )
 
 
 @router.post("/translate", response_model=TranslationResponse)
-async def translate_text(req: TranslationRequest):
+async def translate_text(
+    req: TranslationRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user)
+):
     """
     Translate Indic text (e.g. Telugu, Hindi, Tamil) into English using
-    the IndicTrans2 ONNX int8 model (hari31416/indictrans2-indic-en-dist-200M-ONNX-int8).
+    the IndicTrans2 ONNX int8 model.
     """
     trimmed = req.text.strip() if req.text else ""
     if not trimmed:
@@ -93,6 +212,13 @@ async def translate_text(req: TranslationRequest):
             detected_language_name="English",
             original_text="",
             message="No text provided to translate."
+        )
+
+    # Input length check to prevent DoS
+    if len(trimmed) > 5000:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Text length exceeds maximum limit of 5,000 characters."
         )
 
     try:
@@ -107,14 +233,17 @@ async def translate_text(req: TranslationRequest):
             detected_language=lang_code,
             detected_language_name=lang_name,
             original_text=trimmed,
-            message=err or "Translation completed successfully."
+            message="Translation completed successfully." if success else "Translation service could not process the text at this time."
         )
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.error(f"Translation error: {e}", exc_info=True)
         return TranslationResponse(
             success=False,
             translated_text=trimmed,
             detected_language="unknown",
             detected_language_name="Unknown",
             original_text=trimmed,
-            message=f"Translation error: {str(e)}"
+            message="Translation failed due to an internal server error."
         )

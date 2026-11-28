@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.database import Base, get_db
 from app.main import app
 from app.models.patient import Patient
+from app.auth import get_current_user, AuthenticatedUser
 
 # In-memory SQLite database for isolated test execution
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
@@ -34,7 +35,30 @@ def db_session():
 
 
 @pytest.fixture(scope="function")
-def client(db_session):
+def client(db_session, test_patient):
+    def override_get_db():
+        try:
+            yield db_session
+        finally:
+            pass
+
+    def override_get_current_user():
+        return AuthenticatedUser(
+            user_id=test_patient.id,
+            role="clinician",
+            patient_id=test_patient.id,
+            email="clinician@symora.health"
+        )
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def unauthed_client(db_session):
     def override_get_db():
         try:
             yield db_session
@@ -42,6 +66,8 @@ def client(db_session):
             pass
 
     app.dependency_overrides[get_db] = override_get_db
+    # Ensure real authentication dependency runs
+    app.dependency_overrides.pop(get_current_user, None)
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

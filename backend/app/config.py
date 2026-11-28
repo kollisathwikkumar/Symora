@@ -1,5 +1,5 @@
 import json
-from typing import List, Union
+from typing import List, Union, Optional
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,6 +13,10 @@ class Settings(BaseSettings):
 
     DEFAULT_PATIENT_ID: str = "00000000-0000-0000-0000-000000000001"
     DEFAULT_PATIENT_NAME: str = "Alex Johnson"
+
+    JWT_SECRET: str = "symora-secure-jwt-secret-key-change-in-production-2026"
+    SUPABASE_JWT_SECRET: Optional[str] = None
+    DEV_AUTH_TOKEN: str = "symora-dev-clinician-secret-token-2026"
 
     SPEECH_MODEL_PATH: str = "/Users/chipichipi/speech-models/SraVaani-0.5-live"
 

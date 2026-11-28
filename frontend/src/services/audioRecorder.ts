@@ -20,79 +20,92 @@ export class AudioRecorder {
     this.pcmChunks = [];
     this.isRecording = true;
 
-    // Request microphone access
-    this.mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        channelCount: 1,
-        sampleRate: 16000,
-        echoCancellation: true,
-        noiseSuppression: true,
-      },
-    });
+    try {
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          sampleRate: 16000,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+      });
 
-    // Create AudioContext
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    this.audioContext = new AudioCtx();
-    this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      this.audioContext = new AudioCtx();
+      this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
 
-    // Buffer size 4096, 1 input channel, 1 output channel
-    this.processorNode = this.audioContext.createScriptProcessor(4096, 1, 1);
+      this.processorNode = this.audioContext.createScriptProcessor(4096, 1, 1);
 
-    const inputSampleRate = this.audioContext.sampleRate;
+      const inputSampleRate = this.audioContext.sampleRate;
 
-    this.processorNode.onaudioprocess = (e) => {
-      if (!this.isRecording) return;
-      const inputData = e.inputBuffer.getChannelData(0);
+      this.processorNode.onaudioprocess = (e) => {
+        if (!this.isRecording) return;
+        const inputData = e.inputBuffer.getChannelData(0);
 
-      // Compute RMS volume for live audio visualizer
-      if (this.onAudioLevelCallback) {
-        let sum = 0;
-        for (let i = 0; i < inputData.length; i++) {
-          sum += inputData[i] * inputData[i];
+        if (this.onAudioLevelCallback) {
+          let sum = 0;
+          for (let i = 0; i < inputData.length; i++) {
+            sum += inputData[i] * inputData[i];
+          }
+          const rms = Math.sqrt(sum / inputData.length);
+          this.onAudioLevelCallback(Math.min(1, rms * 4));
         }
-        const rms = Math.sqrt(sum / inputData.length);
-        this.onAudioLevelCallback(Math.min(1, rms * 4));
-      }
 
-      // Resample to 16kHz if needed
-      const resampled = this.resample(inputData, inputSampleRate, this.targetSampleRate);
-      this.pcmChunks.push(new Float32Array(resampled));
-    };
+        const resampled = this.resample(inputData, inputSampleRate, this.targetSampleRate);
+        this.pcmChunks.push(new Float32Array(resampled));
+      };
 
-    this.sourceNode.connect(this.processorNode);
-    this.processorNode.connect(this.audioContext.destination);
-  }
-
-  stop(): Promise<Blob> {
-    return new Promise((resolve) => {
+      this.sourceNode.connect(this.processorNode);
+      this.processorNode.connect(this.audioContext.destination);
+    } catch (err) {
       this.isRecording = false;
-
-      if (this.processorNode && this.sourceNode) {
-        this.processorNode.disconnect();
-        this.sourceNode.disconnect();
-      }
-
       if (this.mediaStream) {
         this.mediaStream.getTracks().forEach((track) => track.stop());
         this.mediaStream = null;
       }
-
       if (this.audioContext && this.audioContext.state !== 'closed') {
-        this.audioContext.close();
+        this.audioContext.close().catch(() => {});
+        this.audioContext = null;
       }
+      throw err;
+    }
+  }
 
-      // Calculate total samples
-      const totalLength = this.pcmChunks.reduce((acc, chunk) => acc + chunk.length, 0);
-      const mergedPcm = new Float32Array(totalLength);
-      let offset = 0;
-      for (const chunk of this.pcmChunks) {
-        mergedPcm.set(chunk, offset);
-        offset += chunk.length;
+  stop(): Promise<Blob> {
+    return new Promise((resolve, reject) => {
+      this.isRecording = false;
+
+      try {
+        if (this.processorNode && this.sourceNode) {
+          this.processorNode.disconnect();
+          this.sourceNode.disconnect();
+        }
+
+        if (this.mediaStream) {
+          this.mediaStream.getTracks().forEach((track) => track.stop());
+          this.mediaStream = null;
+        }
+
+        if (this.audioContext && this.audioContext.state !== 'closed') {
+          this.audioContext.close().catch(() => {});
+          this.audioContext = null;
+        }
+
+        // Calculate total samples
+        const totalLength = this.pcmChunks.reduce((acc, chunk) => acc + chunk.length, 0);
+        const mergedPcm = new Float32Array(totalLength);
+        let offset = 0;
+        for (const chunk of this.pcmChunks) {
+          mergedPcm.set(chunk, offset);
+          offset += chunk.length;
+        }
+
+        // Encode merged PCM into 16-bit PCM WAV
+        const wavBlob = this.encodeWAV(mergedPcm, this.targetSampleRate);
+        resolve(wavBlob);
+      } catch (err) {
+        reject(err);
       }
-
-      // Encode merged PCM into 16-bit PCM WAV
-      const wavBlob = this.encodeWAV(mergedPcm, this.targetSampleRate);
-      resolve(wavBlob);
     });
   }
 

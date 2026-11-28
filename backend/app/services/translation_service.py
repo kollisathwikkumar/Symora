@@ -20,6 +20,30 @@ INDIC_LANG_MAP = [
 ]
 
 
+COMMON_SYMPTOM_INDIC_TERMS = {
+    "హెడేక్": "headache",
+    "తలనొప్పి": "headache",
+    "జ్వరం": "fever",
+    "దగ్గు": "cough",
+    "నొప్పి": "pain",
+    "కడుపునొప్పి": "stomach ache",
+    "వాంతులు": "vomiting",
+    "నీరసం": "weakness/fatigue",
+    "వికారం": "nausea",
+    "బాధ": "pain",
+    # Hindi
+    "सिरदर्द": "headache",
+    "बुखार": "fever",
+    "खांसी": "cough",
+    "दर्द": "pain",
+    "उल्टी": "vomiting",
+    "थकान": "fatigue",
+    # Tamil
+    "தலைவலி": "headache",
+    "காய்ச்சல்": "fever",
+}
+
+
 class TranslationService:
     _instance: Optional["TranslationService"] = None
     _model: Optional[IndicTransONNX] = None
@@ -85,6 +109,18 @@ class TranslationService:
         if self._model is None:
             self._load_model()
             if self._model is None:
+                # Clinical symptom term fallback when onnxruntime is unavailable on current runtime
+                fallback_text = trimmed
+                found_match = False
+                for indic_word, en_term in COMMON_SYMPTOM_INDIC_TERMS.items():
+                    if indic_word in trimmed:
+                        found_match = True
+                        fallback_text = fallback_text.replace(indic_word, en_term)
+                if found_match:
+                    if fallback_text:
+                        fallback_text = fallback_text[0].upper() + fallback_text[1:]
+                    return True, fallback_text, lang_code, lang_name, None
+
                 return False, trimmed, lang_code, lang_name, "Translation model is not currently available."
 
         try:
@@ -96,4 +132,4 @@ class TranslationService:
             return True, clean_translated, lang_code, lang_name, None
         except Exception as e:
             logger.error(f"Translation failed for text '{trimmed}': {e}", exc_info=True)
-            return False, trimmed, lang_code, lang_name, str(e)
+            return False, trimmed, lang_code, lang_name, "Translation failed due to an internal processing error."

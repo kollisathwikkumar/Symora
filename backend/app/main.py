@@ -1,3 +1,4 @@
+import os
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
@@ -9,7 +10,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.database_init import init_default_data
-from app.routers import patients, symptoms, analytics, voice
+from app.routers import patients, symptoms, analytics, voice, auth
 from app.services.transcription_service import TranscriptionService
 
 logging.basicConfig(level=logging.INFO)
@@ -18,21 +19,29 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure tables exist and default patient is initialized
+    # Enforce restrictive permissions on .env (SYM-SEC-02)
+    for env_cand in [os.path.join(os.getcwd(), ".env"), os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")]:
+        if os.path.exists(env_cand):
+            try:
+                mode = os.stat(env_cand).st_mode
+                if bool(mode & 0o077):
+                    logger.warning(f"Enforcing secure permissions (chmod 600) on {env_cand}")
+                    os.chmod(env_cand, 0o600)
+            except Exception as pe:
+                logger.warning(f"Could not audit .env permissions: {pe}")
+
     logger.info("Initializing database tables...")
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as session:
         init_default_data(session)
     logger.info("Default patient and tables verified.")
 
-    # Warm-up / initialize voice transcription service asynchronously
     try:
         TranscriptionService.get_instance()
     except Exception as e:
         logger.warning(f"Voice service warm-up skipped: {e}")
 
     yield
-    # Shutdown
     logger.info("Shutting down Symora backend...")
 
 
@@ -43,17 +52,35 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS Middleware
+# Standard HTTP Security Headers Middleware (SYM-SEC-05)
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(self)"
+    return response
+
+origins = settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+]
+# If wildcard is configured, do not allow credentials per CORS security standard
+allow_credentials = False if "*" in origins else True
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else ["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=origins,
+    allow_credentials=allow_credentials,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept"],
 )
 
 
-# Custom validation error handler for consistent 422 responses
+HTTP_422_STATUS = getattr(status, "HTTP_422_UNPROCESSABLE_CONTENT", 422)
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     raw_errors = exc.errors()
@@ -62,7 +89,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     if "Value error, " in msg:
         msg = msg.replace("Value error, ", "")
 
-    # Sanitize error objects so all fields are guaranteed JSON serializable
     clean_errors = []
     for err in raw_errors:
         clean_err = {
@@ -73,7 +99,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         clean_errors.append(clean_err)
 
     return JSONResponse(
-        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        status_code=HTTP_422_STATUS,
         content={
             "success": False,
             "message": msg,
@@ -82,7 +108,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 
-# Health Check
 @app.get("/health", tags=["Health"])
 def health_check():
     """Verify that backend service is running and database is reachable."""
@@ -102,7 +127,7 @@ def health_check():
     }
 
 
-# Include Routers under /api
+app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(patients.router, prefix=settings.API_V1_STR)
 app.include_router(symptoms.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
