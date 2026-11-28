@@ -70,27 +70,27 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
   });
 
   return (
-    <div className="h-full flex-1 min-h-0 flex flex-col space-y-2.5 text-white">
+    <div className="h-full flex-1 min-h-0 flex flex-col space-y-3.5 text-white">
       {/* Search & Filter Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 bg-neutral-900/80 p-2.5 rounded-xl border border-neutral-800 shadow-sm shrink-0">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-neutral-900/80 p-3.5 sm:p-4 rounded-2xl border border-neutral-800 shadow-sm shrink-0">
         <div className="relative flex-1">
-          <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search symptoms by description..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border border-neutral-800 bg-neutral-950 focus:outline-none focus:ring-1 focus:ring-white text-white placeholder-neutral-500"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border border-neutral-800 bg-neutral-950 focus:outline-none focus:ring-1 focus:ring-white text-white placeholder-neutral-500 transition-colors"
           />
         </div>
 
-        <div className="flex items-center space-x-2 shrink-0">
-          <div className="flex items-center space-x-1.5">
-            <Filter className="w-3.5 h-3.5 text-neutral-400" />
+        <div className="flex items-center space-x-2.5 shrink-0">
+          <div className="flex items-center space-x-2">
+            <Filter className="w-4 h-4 text-neutral-400" />
             <select
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg text-xs border border-neutral-800 bg-neutral-950 text-white focus:outline-none focus:ring-1 focus:ring-white"
+              className="px-3.5 py-2.5 rounded-xl text-sm border border-neutral-800 bg-neutral-950 text-white focus:outline-none focus:ring-1 focus:ring-white transition-colors"
             >
               <option value="all" className="bg-neutral-950 text-white">All Severities</option>
               <option value="mild" className="bg-neutral-950 text-white">Mild (1–3)</option>
@@ -99,73 +99,73 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
             </select>
           </div>
 
-          <span className="text-xs text-neutral-400 font-medium px-2 py-1 bg-neutral-950 rounded-lg border border-neutral-800/80">
+          <span className="text-xs sm:text-sm text-neutral-300 font-semibold px-3 py-2 bg-neutral-950 rounded-xl border border-neutral-800">
             {filteredSymptoms.length} of {symptoms.length} logs
           </span>
 
           <button
             type="button"
             onClick={fetchHistory}
-            className="p-1.5 rounded-lg bg-neutral-950 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-800 transition-colors"
+            className="p-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-800 transition-colors"
             title="Refresh logs"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
       </div>
 
-      {/* Fixed Table with Internal Scrolling (Never scrolls the window) */}
-      <div className="flex-1 min-h-0 bg-neutral-900/80 rounded-xl border border-neutral-800 shadow-sm flex flex-col overflow-hidden">
+      {/* Prominent Table Card with Internal Scrolling */}
+      <div className="flex-1 min-h-[360px] bg-neutral-900/80 rounded-2xl border border-neutral-800 shadow-md flex flex-col overflow-hidden">
         {loading ? (
-          <div className="flex-1 flex flex-col items-center justify-center space-y-2 py-12">
-            <RefreshCw className="w-5 h-5 text-white animate-spin" />
-            <p className="text-xs text-neutral-400 font-medium">Loading history...</p>
+          <div className="flex-1 flex flex-col items-center justify-center space-y-3 py-16">
+            <RefreshCw className="w-6 h-6 text-white animate-spin" />
+            <p className="text-sm text-neutral-400 font-medium">Loading history records...</p>
           </div>
         ) : error ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-white text-center">
-            <AlertCircle className="w-6 h-6 mx-auto mb-2 text-rose-400" />
-            <p className="text-xs font-semibold">{error}</p>
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-white text-center">
+            <AlertCircle className="w-8 h-8 mx-auto mb-2 text-rose-400" />
+            <p className="text-sm font-semibold">{error}</p>
             <button
               onClick={fetchHistory}
-              className="mt-2 text-xs underline font-bold text-white"
+              className="mt-3 px-4 py-2 bg-white text-black font-bold rounded-xl text-xs hover:bg-neutral-200 transition-colors"
             >
               Retry
             </button>
           </div>
         ) : filteredSymptoms.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center py-12 text-neutral-400">
-            <Clock className="w-8 h-8 text-neutral-600 mx-auto mb-2" />
-            <p className="text-xs font-semibold text-white">No symptom records found</p>
-            <p className="text-[11px] text-neutral-500 mt-0.5">
+          <div className="flex-1 flex flex-col items-center justify-center py-16 text-neutral-400">
+            <Clock className="w-10 h-10 text-neutral-600 mx-auto mb-3" />
+            <p className="text-base font-bold text-white">No symptom records found</p>
+            <p className="text-xs text-neutral-400 mt-1 max-w-sm text-center">
               {searchQuery || severityFilter !== 'all'
                 ? 'Try adjusting your search query or filter.'
-                : 'No symptoms have been logged yet.'}
+                : 'No symptoms have been logged yet for this patient.'}
             </p>
           </div>
         ) : (
           <div className="flex-1 min-h-0 overflow-y-auto">
             <table className="w-full text-left border-collapse">
-              <thead className="sticky top-0 bg-neutral-950/95 backdrop-blur-xs z-10 border-b border-neutral-800 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+              <thead className="sticky top-0 bg-neutral-950/95 backdrop-blur-xs z-10 border-b border-neutral-800 text-xs font-bold uppercase tracking-wider text-neutral-400">
                 <tr>
-                  <th className="py-2.5 px-4 w-12">#</th>
-                  <th className="py-2.5 px-4 w-44">Date & Time</th>
-                  <th className="py-2.5 px-4">Description</th>
-                  <th className="py-2.5 px-4 w-32 text-right">Severity</th>
+                  <th className="py-3.5 px-6 w-14">#</th>
+                  <th className="py-3.5 px-6 w-48">Date & Time</th>
+                  <th className="py-3.5 px-6">Description</th>
+                  <th className="py-3.5 px-6 w-36 text-right">Severity</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-800/60 text-xs text-neutral-200">
+              <tbody className="divide-y divide-neutral-800/60 text-sm text-neutral-200">
                 {filteredSymptoms.map((entry, index) => (
                   <tr key={entry.id} className="hover:bg-neutral-800/40 transition-colors">
-                    <td className="py-2.5 px-4 font-mono text-neutral-500">
+                    <td className="py-4 px-6 font-mono text-neutral-500 text-xs">
                       {index + 1}
                     </td>
-                    <td className="py-2.5 px-4 text-neutral-400 whitespace-nowrap font-medium">
+                    <td className="py-4 px-6 text-neutral-400 whitespace-nowrap font-medium text-xs sm:text-sm">
                       {formatDate(entry.timestamp)}
                     </td>
-                    <td className="py-2.5 px-4 font-medium text-white">
+                    <td className="py-4 px-6 font-medium text-white leading-relaxed">
                       {entry.symptom_description}
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap text-right">
+                    <td className="py-4 px-6 whitespace-nowrap text-right">
                       <SeverityBadge severity={entry.severity} />
                     </td>
                   </tr>

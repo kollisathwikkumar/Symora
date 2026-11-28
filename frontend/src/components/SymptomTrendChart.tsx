@@ -65,24 +65,24 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
   const chartData = analytics?.daily_averages || [];
 
   return (
-    <div className={`h-full flex flex-col bg-neutral-900/80 rounded-xl p-4 border border-neutral-800 shadow-sm text-white ${className}`}>
+    <div className={`h-full flex-1 flex flex-col bg-neutral-900/80 rounded-2xl p-6 sm:p-7 border border-neutral-800 shadow-md text-white ${className}`}>
       {/* Header & Range Controls */}
-      <div className="flex items-center justify-between pb-3 border-b border-neutral-800/80">
-        <div className="flex items-center space-x-2">
-          <h2 className="text-sm font-bold text-white">{title}</h2>
+      <div className="flex items-center justify-between pb-4 border-b border-neutral-800/80 shrink-0">
+        <div className="flex items-center space-x-2.5">
+          <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">{title}</h2>
           <span className="text-xs text-neutral-400 font-medium">({days}d window)</span>
         </div>
 
         {/* Range Buttons */}
-        <div className="inline-flex rounded-lg bg-neutral-950 border border-neutral-800 p-0.5 text-xs font-semibold">
+        <div className="inline-flex rounded-xl bg-neutral-950 border border-neutral-800 p-1 text-xs font-semibold">
           {[7, 14, 30, 90].map((d) => (
             <button
               key={d}
               type="button"
               onClick={() => setDays(d)}
-              className={`px-2.5 py-1 rounded-md transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-all ${
                 days === d
-                  ? 'bg-white text-black font-bold'
+                  ? 'bg-white text-black font-bold shadow-xs'
                   : 'text-neutral-400 hover:text-white'
               }`}
             >
@@ -93,7 +93,7 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
       </div>
 
       {/* Chart Canvas Area */}
-      <div className="w-full flex-1 min-h-[220px] pt-3">
+      <div className="w-full flex-1 min-h-[320px] pt-4">
         {loading ? (
           <div className="w-full h-full flex flex-col items-center justify-center space-y-2">
             <p className="text-xs text-neutral-400 font-medium">Loading trend telemetry...</p>
@@ -104,13 +104,13 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
           </div>
         ) : chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
+            <LineChart data={chartData} margin={{ top: 15, right: 15, left: -20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#262626" />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatShortDate}
                 stroke="#737373"
-                fontSize={11}
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
               />
@@ -118,7 +118,7 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
                 domain={[0, 10]}
                 ticks={[0, 2, 4, 6, 8, 10]}
                 stroke="#737373"
-                fontSize={11}
+                fontSize={12}
                 tickLine={false}
                 axisLine={false}
               />
@@ -127,7 +127,7 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
                   if (active && payload && payload.length) {
                     const data = payload[0].payload;
                     return (
-                      <div className="bg-neutral-950 border border-neutral-800 text-white px-3 py-2 rounded-lg shadow-xl text-xs space-y-1">
+                      <div className="bg-neutral-950 border border-neutral-800 text-white px-3.5 py-2.5 rounded-xl shadow-2xl text-xs space-y-1">
                         <p className="font-bold">{formatShortDate(data.date)}</p>
                         <p className="text-white font-semibold">Avg Severity: {data.average_severity} / 10</p>
                         <p className="text-neutral-400 text-[11px]">Recorded Entries: {data.entry_count}</p>
@@ -141,22 +141,22 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
                 type="monotone"
                 dataKey="average_severity"
                 stroke="#ffffff"
-                strokeWidth={2}
-                dot={{ fill: '#ffffff', r: 3.5, strokeWidth: 2, stroke: '#0a0a0a' }}
-                activeDot={{ r: 5, fill: '#ffffff', stroke: '#0a0a0a', strokeWidth: 2 }}
+                strokeWidth={2.5}
+                dot={{ fill: '#ffffff', r: 4.5, strokeWidth: 2, stroke: '#0a0a0a' }}
+                activeDot={{ r: 6.5, fill: '#ffffff', stroke: '#0a0a0a', strokeWidth: 2.5 }}
               />
             </LineChart>
           </ResponsiveContainer>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center space-y-3">
-            <p className="text-xs font-medium text-neutral-400">
+            <p className="text-sm font-medium text-neutral-400">
               No trend observations recorded for this {days}-day period.
             </p>
             {onNavigateToForm && (
               <button
                 type="button"
                 onClick={onNavigateToForm}
-                className="px-3 py-1.5 rounded-lg bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition-colors"
+                className="px-4 py-2 rounded-xl bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors shadow-sm"
               >
                 Log Symptom
               </button>

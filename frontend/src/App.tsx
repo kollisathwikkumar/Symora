@@ -86,10 +86,10 @@ export const App: React.FC = () => {
 
       {/* Main Content View */}
       <main
-        className={`flex-1 ${
+        className={`flex-1 min-h-0 ${
           isLanding
             ? ''
-            : 'pt-20 pb-3 px-4 sm:px-6 h-screen flex flex-col overflow-hidden'
+            : 'pt-20 pb-2 px-4 sm:px-6 lg:px-8 h-[calc(100vh-48px)] flex flex-col overflow-hidden'
         }`}
       >
         {currentPage === 'landing' && <LandingPage onNavigate={navigate} />}
@@ -123,7 +123,7 @@ export const App: React.FC = () => {
       </main>
 
       {/* Pure Black & White Footer */}
-      <footer className="bg-black border-t border-neutral-900 text-neutral-400 mt-auto py-8">
+      <footer className="bg-black border-t border-neutral-900 text-neutral-400 mt-auto py-2.5 shrink-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="flex items-center space-x-2">
