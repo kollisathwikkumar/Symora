@@ -1,4 +1,13 @@
 import React, { useState } from 'react';
+import {
+  ChevronDown,
+  UserPlus,
+  Hash,
+  X,
+  AlertCircle,
+  Copy,
+  Check
+} from 'lucide-react';
 import { Patient } from '../types';
 import { apiService } from '../services/api';
 
@@ -23,8 +32,15 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
   const [customIdInput, setCustomIdInput] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
   const [creatingLoading, setCreatingLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId);
+
+  const handleCopyId = () => {
+    navigator.clipboard.writeText(selectedPatientId);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleCreatePatient = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +83,7 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
 
   if (compact) {
     return (
-      <div className="relative inline-flex items-center">
+      <div className="relative inline-flex items-center w-full min-w-0">
         <select
           value={selectedPatientId}
           onChange={(e) => {
@@ -79,16 +95,16 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
               onSelectPatient(e.target.value);
             }
           }}
-          className="text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white px-3 py-1.5 rounded-lg border border-neutral-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-white transition-colors"
+          className="w-full min-w-0 max-w-full truncate text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white px-3 py-1.5 rounded-lg border border-neutral-700 cursor-pointer focus:outline-none focus:ring-1 focus:ring-white transition-colors"
         >
           {patients.map((p) => (
             <option key={p.id} value={p.id} className="bg-neutral-950 text-white">
-              {p.name} ({p.id.slice(0, 8)}...)
+              {p.name} ({p.id.slice(0, 8)}...{p.id.slice(-4)})
             </option>
           ))}
           {!patients.some((p) => p.id === selectedPatientId) && (
             <option value={selectedPatientId} className="bg-neutral-950 text-white">
-              Custom ID ({selectedPatientId.slice(0, 8)}...)
+              Custom ID ({selectedPatientId.slice(0, 8)}...{selectedPatientId.slice(-4)})
             </option>
           )}
           <option value="__custom__" className="bg-neutral-950 text-white">Custom Patient ID...</option>
@@ -99,103 +115,140 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
   }
 
   return (
-    <div className="bg-neutral-900/90 p-5 rounded-xl border border-neutral-800 shadow-sm space-y-4 text-white">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Selected Patient
+    <div className="space-y-4 text-white w-full min-w-0">
+      {/* Active Patient Details Card */}
+      <div className="bg-neutral-950 border border-neutral-800/80 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center space-x-2">
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+              Active Patient
+            </span>
           </div>
-          <div className="text-lg font-bold text-white mt-0.5">
-            {selectedPatient ? selectedPatient.name : 'Custom Patient'}
-          </div>
-          <div className="text-xs text-neutral-400 font-mono mt-0.5">
-            ID: {selectedPatientId}
+
+          <div className="flex items-center space-x-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsCreating(false);
+                setIsCustomId(!isCustomId);
+                setActionError(null);
+              }}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1 ${
+                isCustomId
+                  ? 'bg-neutral-700 text-white border border-neutral-600'
+                  : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800 hover:text-white'
+              }`}
+            >
+              <Hash className="w-3 h-3" />
+              <span>Custom ID</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsCustomId(false);
+                setIsCreating(!isCreating);
+                setActionError(null);
+              }}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1 ${
+                isCreating
+                  ? 'bg-neutral-200 text-black'
+                  : 'bg-white hover:bg-neutral-200 text-black'
+              }`}
+            >
+              <UserPlus className="w-3 h-3" />
+              <span>New Patient</span>
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              setIsCreating(false);
-              setIsCustomId(!isCustomId);
-              setActionError(null);
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-neutral-800 hover:bg-neutral-700 text-white border border-neutral-700 transition-colors"
-          >
-            Custom ID
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsCustomId(false);
-              setIsCreating(!isCreating);
-              setActionError(null);
-            }}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-neutral-200 text-black transition-colors"
-          >
-            New Patient
-          </button>
+        <div>
+          <h4 className="text-base sm:text-lg font-bold text-white tracking-tight truncate">
+            {selectedPatient ? selectedPatient.name : 'Custom Patient'}
+          </h4>
+          <div className="flex items-center space-x-1.5 mt-1 text-xs text-neutral-400">
+            <span className="font-mono text-neutral-500">ID:</span>
+            <span className="font-mono text-neutral-300 truncate select-all">
+              {selectedPatientId}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyId}
+              className="text-neutral-500 hover:text-white p-0.5 rounded transition-colors"
+              title="Copy patient ID"
+            >
+              {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Switch Patient Dropdown */}
-      <div className="pt-3 border-t border-neutral-800 flex flex-col sm:flex-row sm:items-center gap-2">
-        <label className="text-xs font-semibold text-neutral-400 whitespace-nowrap">
-          Switch Patient:
+      {/* Switch Patient Dropdown Section */}
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold text-neutral-400">
+          Switch Patient
         </label>
-        <select
-          value={selectedPatientId}
-          onChange={(e) => onSelectPatient(e.target.value)}
-          className="flex-1 text-xs sm:text-sm px-3 py-2 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 rounded-lg text-white font-medium focus:outline-none focus:ring-1 focus:ring-white transition-colors"
-        >
-          {patients.map((p) => (
-            <option key={p.id} value={p.id} className="bg-neutral-950 text-white">
-              {p.name} ({p.id})
-            </option>
-          ))}
-          {!patients.some((p) => p.id === selectedPatientId) && (
-            <option value={selectedPatientId} className="bg-neutral-950 text-white">
-              {selectedPatientId}
-            </option>
-          )}
-        </select>
+        <div className="relative w-full min-w-0">
+          <select
+            value={selectedPatientId}
+            onChange={(e) => onSelectPatient(e.target.value)}
+            className="w-full min-w-0 max-w-full text-xs sm:text-sm px-3.5 py-2.5 pr-9 bg-neutral-950 hover:bg-neutral-900 border border-neutral-800 rounded-xl text-white font-medium focus:outline-none focus:ring-1 focus:ring-white transition-colors truncate appearance-none cursor-pointer"
+          >
+            {patients.map((p) => (
+              <option key={p.id} value={p.id} className="bg-neutral-950 text-white">
+                {p.name} ({p.id.slice(0, 8)}...{p.id.slice(-4)})
+              </option>
+            ))}
+            {!patients.some((p) => p.id === selectedPatientId) && (
+              <option value={selectedPatientId} className="bg-neutral-950 text-white">
+                Custom ({selectedPatientId.slice(0, 8)}...{selectedPatientId.slice(-4)})
+              </option>
+            )}
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-neutral-400">
+            <ChevronDown className="w-4 h-4" />
+          </div>
+        </div>
       </div>
 
       {/* Action Error Notice */}
       {actionError && (
-        <div className="p-3 rounded-lg bg-neutral-950 border border-neutral-700 text-white text-xs font-medium">
-          {actionError}
+        <div className="p-3 rounded-xl bg-red-950/40 border border-red-900/50 text-red-300 text-xs font-medium flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+          <span className="truncate">{actionError}</span>
         </div>
       )}
 
       {/* Custom ID Form */}
       {isCustomId && (
-        <form onSubmit={handleApplyCustomId} className="p-3 bg-neutral-950 border border-neutral-800 rounded-lg space-y-2">
-          <label className="block text-xs font-bold text-white">
-            Enter Patient UUID:
-          </label>
-          <div className="flex items-center space-x-2">
+        <form onSubmit={handleApplyCustomId} className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-xl space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-white flex items-center space-x-1.5">
+              <Hash className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Enter Custom Patient UUID:</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setIsCustomId(false)}
+              className="text-neutral-500 hover:text-white p-0.5 rounded transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <input
               type="text"
               value={customIdInput}
               onChange={(e) => setCustomIdInput(e.target.value)}
-              placeholder="e.g. 00000000-0000-0000-0000-000000000001"
-              className="flex-1 text-xs px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-white font-mono"
+              placeholder="00000000-0000-0000-0000-000000000001"
+              className="flex-1 min-w-0 text-xs px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-white font-mono"
             />
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-lg bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors"
+              className="px-4 py-2 rounded-lg bg-white text-black text-xs font-bold hover:bg-neutral-200 transition-colors shrink-0"
             >
               Apply
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsCustomId(false)}
-              className="px-3 py-2 rounded-lg text-xs text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
-            >
-              Cancel
             </button>
           </div>
         </form>
@@ -203,32 +256,35 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
 
       {/* New Patient Form */}
       {isCreating && (
-        <form onSubmit={handleCreatePatient} className="p-3 bg-neutral-950 border border-neutral-800 rounded-lg space-y-2">
-          <label className="block text-xs font-bold text-white">
-            Patient Name:
-          </label>
-          <div className="flex items-center space-x-2">
+        <form onSubmit={handleCreatePatient} className="p-3.5 bg-neutral-950 border border-neutral-800 rounded-xl space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold text-white flex items-center space-x-1.5">
+              <UserPlus className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Register New Patient:</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setIsCreating(false)}
+              className="text-neutral-500 hover:text-white p-0.5 rounded transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <input
               type="text"
               value={newPatientName}
               onChange={(e) => setNewPatientName(e.target.value)}
-              placeholder="e.g. Eleanor Vance"
+              placeholder="Full Patient Name"
               disabled={creatingLoading}
-              className="flex-1 text-xs px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-white"
+              className="flex-1 min-w-0 text-xs px-3 py-2 bg-neutral-900 border border-neutral-700 rounded-lg text-white placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-white"
             />
             <button
               type="submit"
               disabled={creatingLoading}
-              className="px-3.5 py-2 rounded-lg bg-white text-black text-xs font-bold hover:bg-neutral-200 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 rounded-lg bg-white text-black text-xs font-bold hover:bg-neutral-200 disabled:opacity-50 transition-colors shrink-0"
             >
               {creatingLoading ? 'Saving...' : 'Register'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsCreating(false)}
-              className="px-3 py-2 rounded-lg text-xs text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors"
-            >
-              Cancel
             </button>
           </div>
         </form>

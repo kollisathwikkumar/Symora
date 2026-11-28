@@ -45,7 +45,7 @@ export const SymptomHistoryPage: React.FC<SymptomHistoryPageProps> = ({
                   onSelectPatient(e.target.value);
                 }
               }}
-              className="bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-1 focus:ring-white transition-colors"
+              className="bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-200 text-xs sm:text-sm rounded-xl px-3 py-2 font-medium focus:outline-none focus:ring-1 focus:ring-white transition-colors max-w-[160px] sm:max-w-[220px] truncate"
             >
               {patients.map((p) => (
                 <option key={p.id} value={p.id} className="bg-neutral-950 text-white">
@@ -105,9 +105,9 @@ export const SymptomHistoryPage: React.FC<SymptomHistoryPageProps> = ({
       {/* Patient Management Modal (Zero footprint unless opened) */}
       {showPatientModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4">
-          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 max-w-md w-full shadow-2xl relative text-white space-y-4">
+          <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 sm:p-6 max-w-md sm:max-w-lg w-full shadow-2xl relative text-white space-y-4 overflow-hidden">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
-              <h3 className="font-bold text-base">Select or Register Patient</h3>
+              <h3 className="font-bold text-sm sm:text-base text-white">Select or Register Patient</h3>
               <button
                 type="button"
                 onClick={() => setShowPatientModal(false)}
