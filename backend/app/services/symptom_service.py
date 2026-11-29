@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.models.symptom import Symptom
 from app.models.medication import Medication
+from app.models.symptom_update import SymptomUpdate
 from app.schemas.symptom import SymptomCreate
 from app.schemas.medication import MedicationCreate
+from app.schemas.symptom_update import SymptomUpdateCreate
 from app.repositories.patient_repository import PatientRepository
 from app.repositories.symptom_repository import SymptomRepository
 
@@ -193,3 +195,41 @@ class SymptomService:
             )
         SymptomRepository.delete(db, symptom)
         return True
+
+    @staticmethod
+    def add_symptom_update(
+        db: Session, symptom_id: uuid.UUID, update_in: SymptomUpdateCreate
+    ) -> SymptomUpdate:
+        symptom = SymptomRepository.get_by_id(db, symptom_id)
+        if not symptom:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Symptom with id '{symptom_id}' not found."
+            )
+
+        ts = update_in.timestamp or datetime.now(timezone.utc)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=timezone.utc)
+
+        update = SymptomUpdate(
+            id=uuid.uuid4(),
+            symptom_id=symptom_id,
+            health_state=update_in.health_state.strip().lower(),
+            severity=update_in.severity,
+            notes=update_in.notes.strip() if update_in.notes else None,
+            medication_name=update_in.medication_name.strip() if update_in.medication_name else None,
+            medication_dosage=update_in.medication_dosage.strip() if update_in.medication_dosage else None,
+            timestamp=ts,
+            created_at=datetime.now(timezone.utc),
+        )
+        return SymptomRepository.add_update(db, update)
+
+    @staticmethod
+    def get_symptom_updates(db: Session, symptom_id: uuid.UUID) -> List[SymptomUpdate]:
+        symptom = SymptomRepository.get_by_id(db, symptom_id)
+        if not symptom:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Symptom with id '{symptom_id}' not found."
+            )
+        return SymptomRepository.get_updates_by_symptom_id(db, symptom_id)

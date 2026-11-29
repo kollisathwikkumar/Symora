@@ -21,6 +21,29 @@ export interface MedicationInput {
   duration?: string;
 }
 
+export type HealthState = 'improving' | 'worsening' | 'resolved' | 'stable' | 'cured' | 'unchanged' | string;
+
+export interface SymptomUpdate {
+  id: string;
+  symptom_id: string;
+  health_state: string;
+  severity: number;
+  notes?: string | null;
+  medication_name?: string | null;
+  medication_dosage?: string | null;
+  timestamp: string;
+  created_at: string;
+}
+
+export interface SymptomUpdateInput {
+  health_state: string;
+  severity: number;
+  notes?: string;
+  medication_name?: string;
+  medication_dosage?: string;
+  timestamp?: string;
+}
+
 export interface Symptom {
   id: string;
   patient_id: string;
@@ -31,6 +54,7 @@ export interface Symptom {
   timestamp: string;
   created_at: string;
   medications?: Medication[];
+  updates?: SymptomUpdate[];
 }
 
 export interface SymptomCreateInput {

@@ -2,6 +2,8 @@ import {
   Patient,
   Symptom,
   SymptomCreateInput,
+  SymptomUpdate,
+  SymptomUpdateInput,
   PatientAnalytics,
   VoiceTranscriptionResult,
   TranslationResult,
@@ -238,6 +240,27 @@ export const apiService = {
       headers: getHeaders(),
     });
     return handleResponse<{ success: boolean; message: string; id: string }>(res);
+  },
+
+  async addSymptomUpdate(
+    symptomId: string,
+    input: SymptomUpdateInput
+  ): Promise<{ success: boolean; message: string; data: SymptomUpdate }> {
+    await this.ensureAuthToken();
+    const res = await fetch(`${API_BASE}/symptoms/${encodeURIComponent(symptomId)}/updates`, {
+      method: 'POST',
+      headers: getHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(input),
+    });
+    return handleResponse<{ success: boolean; message: string; data: SymptomUpdate }>(res);
+  },
+
+  async getSymptomUpdates(symptomId: string): Promise<SymptomUpdate[]> {
+    await this.ensureAuthToken();
+    const res = await fetch(`${API_BASE}/symptoms/${encodeURIComponent(symptomId)}/updates`, {
+      headers: getHeaders(),
+    });
+    return handleResponse<SymptomUpdate[]>(res);
   },
 
   async transcribeVoice(audioBlob: Blob): Promise<VoiceTranscriptionResult> {

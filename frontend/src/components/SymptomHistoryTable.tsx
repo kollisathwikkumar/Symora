@@ -276,7 +276,23 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
                       )}
                     </td>
                     <td className="py-3.5 px-5 whitespace-nowrap text-right">
-                      <SeverityBadge severity={entry.severity} />
+                      <div className="flex flex-col items-end space-y-1">
+                        <SeverityBadge severity={entry.severity} />
+                        {entry.updates && entry.updates.length > 0 && (() => {
+                          const latest = entry.updates[entry.updates.length - 1];
+                          const state = latest.health_state.toLowerCase();
+                          let colorCls = "bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-300 dark:border-amber-800";
+                          if (state === "improving") colorCls = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800";
+                          else if (state === "worsening") colorCls = "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border-rose-300 dark:border-rose-800";
+                          else if (state === "resolved" || state === "cured") colorCls = "bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border-sky-300 dark:border-sky-800";
+                          return (
+                            <span className={`inline-flex items-center space-x-1 px-1.5 py-0.5 rounded text-[10px] font-bold border ${colorCls}`} title={`Latest update: ${latest.health_state} (Severity: ${latest.severity}/10)`}>
+                              <span className="capitalize">{latest.health_state}</span>
+                              <span className="font-mono">({latest.severity})</span>
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </td>
                     <td className="py-3.5 px-5 whitespace-nowrap text-center">
                       <div
@@ -326,6 +342,15 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
           setSelectedSymptom(null);
         }}
         onDelete={handleDeleteSymptom}
+        onUpdateAdded={(updated) => {
+          setSelectedSymptom(updated);
+          setSymptoms((prev) => {
+            const next = prev.map((s) => (s.id === updated.id ? updated : s));
+            if (onSymptomsLoaded) onSymptomsLoaded(next);
+            return next;
+          });
+          if (onRefresh) onRefresh();
+        }}
       />
     </div>
   );

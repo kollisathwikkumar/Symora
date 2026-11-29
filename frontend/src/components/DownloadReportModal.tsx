@@ -221,6 +221,53 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
           `;
         }
 
+        let updateSectionHtml = '';
+        if (entry.updates && entry.updates.length > 0) {
+          const updateItemsHtml = entry.updates
+            .map((u) => {
+              const uDt = formatDate(u.timestamp);
+              let stateBg = '#f1f5f9';
+              let stateFg = '#0f172a';
+              if (u.health_state === 'improving') {
+                stateBg = '#ecfdf5';
+                stateFg = '#047857';
+              } else if (u.health_state === 'worsening') {
+                stateBg = '#fff1f2';
+                stateFg = '#be123c';
+              } else if (u.health_state === 'resolved' || u.health_state === 'cured') {
+                stateBg = '#f0f9ff';
+                stateFg = '#0369a1';
+              }
+              return `
+              <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-top: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                  <div>
+                    <span style="background: ${stateBg}; color: ${stateFg}; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase;">
+                      ${u.health_state}
+                    </span>
+                    <span style="font-size: 11px; color: #64748b; margin-left: 8px;">${uDt}</span>
+                  </div>
+                  <span style="font-size: 11px; font-weight: 700; color: #0f172a;">
+                    Updated Severity: ${u.severity} / 10
+                  </span>
+                </div>
+                ${u.notes ? `<div style="font-size: 12px; color: #334155; margin-top: 4px;">${u.notes}</div>` : ''}
+                ${u.medication_name ? `<div style="font-size: 11px; color: #64748b; margin-top: 4px;">Medication taken: <strong>${u.medication_name}</strong> ${u.medication_dosage ? `(${u.medication_dosage})` : ''}</div>` : ''}
+              </div>
+            `;
+            })
+            .join('');
+
+          updateSectionHtml = `
+            <div style="margin-top: 14px; border-top: 1px dashed #e2e8f0; padding-top: 8px;">
+              <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b;">
+                Health Updates & Follow-up Progression:
+              </span>
+              ${updateItemsHtml}
+            </div>
+          `;
+        }
+
         return `
           <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); page-break-inside: avoid;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 12px;">
@@ -243,6 +290,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
 
             ${voiceSection}
             ${medSectionHtml}
+            ${updateSectionHtml}
           </div>
         `;
       })
@@ -521,6 +569,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
         'Original Transcript',
         'Detected Language',
         'Medications Consumed',
+        'Health Progression Updates',
       ];
 
       const escapeCsv = (val: string | number | undefined | null) => {
@@ -537,6 +586,13 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
           )
           .join('; ');
 
+        const updatesStr = (r.updates || [])
+          .map(
+            (u) =>
+              `[${u.health_state.toUpperCase()}] Sev:${u.severity}/10${u.notes ? ` - ${u.notes}` : ''}${u.medication_name ? ` (Med: ${u.medication_name} ${u.medication_dosage || ''})` : ''}`
+          )
+          .join(' | ');
+
         return [
           escapeCsv(r.id),
           escapeCsv(patientName),
@@ -547,6 +603,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
           escapeCsv(r.original_transcript || ''),
           escapeCsv(r.detected_language || 'en'),
           escapeCsv(medsStr || 'None'),
+          escapeCsv(updatesStr || 'No updates logged'),
         ].join(',');
       });
 
@@ -587,6 +644,14 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
           });
         } else {
           lines.push(`Medications:    None reported for this episode.`);
+        }
+        if (r.updates && r.updates.length > 0) {
+          lines.push(`Health Updates & Progression:`);
+          r.updates.forEach((u, uIdx) => {
+            lines.push(
+              `  → Update ${uIdx + 1} (${u.health_state.toUpperCase()} - Sev: ${u.severity}/10): ${u.notes || 'No notes'}${u.medication_name ? ` [Med: ${u.medication_name} ${u.medication_dosage || ''}]` : ''}`
+            );
+          });
         }
         lines.push('');
       });
@@ -978,6 +1043,46 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
                                         <strong className="text-neutral-700 dark:text-neutral-300">Duration:</strong> {m.duration}
                                       </span>
                                     )}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Health Updates / Progression inside Card */}
+                      {entry.updates && entry.updates.length > 0 && (
+                        <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800/80">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-2">
+                            Health Progression Updates ({entry.updates.length})
+                          </div>
+
+                          <div className="space-y-2">
+                            {entry.updates.map((u, uIdx) => (
+                              <div
+                                key={u.id || uIdx}
+                                className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 space-y-1.5"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center space-x-2">
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide bg-neutral-200/80 dark:bg-neutral-800 text-neutral-900 dark:text-white">
+                                      {u.health_state}
+                                    </span>
+                                    <span className="text-[10px] text-neutral-500 font-mono">
+                                      {formatDate(u.timestamp)}
+                                    </span>
+                                  </div>
+                                  <SeverityBadge severity={u.severity} size="sm" />
+                                </div>
+                                {u.notes && (
+                                  <p className="text-xs text-neutral-700 dark:text-neutral-300">
+                                    {u.notes}
+                                  </p>
+                                )}
+                                {u.medication_name && (
+                                  <div className="text-[11px] text-neutral-500 dark:text-neutral-400 pt-1 border-t border-neutral-200/60 dark:border-neutral-800/60">
+                                    Medication taken: <strong className="text-neutral-700 dark:text-neutral-300">{u.medication_name}</strong> {u.medication_dosage ? `(${u.medication_dosage})` : ''}
                                   </div>
                                 )}
                               </div>

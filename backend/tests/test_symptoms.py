@@ -485,3 +485,106 @@ def test_delete_symptom_not_found(client, test_patient):
     assert del_res.status_code == status.HTTP_404_NOT_FOUND
 
 
+def test_add_symptom_update_success(client, test_patient):
+    # 1. Create a symptom
+    create_payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "Initial severe tension headache",
+        "severity": 8,
+    }
+    create_res = client.post("/api/symptoms", json=create_payload)
+    assert create_res.status_code == status.HTTP_201_CREATED
+    symptom_id = create_res.json()["data"]["id"]
+
+    # 2. Add an update (e.g. improving after medicine)
+    update_payload = {
+        "health_state": "improving",
+        "severity": 3,
+        "notes": "Pain intensity significantly reduced after 2 hours of rest.",
+        "medication_name": "Paracetamol",
+        "medication_dosage": "500 mg"
+    }
+    update_res = client.post(f"/api/symptoms/{symptom_id}/updates", json=update_payload)
+    assert update_res.status_code == status.HTTP_201_CREATED
+    data = update_res.json()
+    assert data["success"] is True
+    assert data["data"]["symptom_id"] == symptom_id
+    assert data["data"]["health_state"] == "improving"
+    assert data["data"]["severity"] == 3
+    assert data["data"]["notes"] == "Pain intensity significantly reduced after 2 hours of rest."
+    assert data["data"]["medication_name"] == "Paracetamol"
+    assert data["data"]["medication_dosage"] == "500 mg"
+    assert "timestamp" in data["data"]
+    assert "id" in data["data"]
+
+
+def test_get_symptom_updates(client, test_patient):
+    # 1. Create a symptom
+    create_payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "Back spasm during morning stretch",
+        "severity": 7,
+    }
+    create_res = client.post("/api/symptoms", json=create_payload)
+    assert create_res.status_code == status.HTTP_201_CREATED
+    symptom_id = create_res.json()["data"]["id"]
+
+    # 2. Add update 1: worsening
+    upd1 = {
+        "health_state": "worsening",
+        "severity": 9,
+        "notes": "Difficulty bending over or sitting upright."
+    }
+    res1 = client.post(f"/api/symptoms/{symptom_id}/updates", json=upd1)
+    assert res1.status_code == status.HTTP_201_CREATED
+
+    # 3. Add update 2: resolved / cured
+    upd2 = {
+        "health_state": "resolved",
+        "severity": 1,
+        "notes": "After hot compression and muscle relaxant, pain is completely gone."
+    }
+    res2 = client.post(f"/api/symptoms/{symptom_id}/updates", json=upd2)
+    assert res2.status_code == status.HTTP_201_CREATED
+
+    # 4. GET /api/symptoms/{symptom_id}/updates
+    get_res = client.get(f"/api/symptoms/{symptom_id}/updates")
+    assert get_res.status_code == status.HTTP_200_OK
+    updates = get_res.json()
+    assert len(updates) == 2
+    assert updates[0]["health_state"] == "worsening"
+    assert updates[1]["health_state"] == "resolved"
+
+    # 5. Verify SymptomResponse includes updates
+    sym_res = client.get(f"/api/symptoms?patient_id={test_patient.id}")
+    assert sym_res.status_code == status.HTTP_200_OK
+    matched = [s for s in sym_res.json() if s["id"] == symptom_id]
+    assert len(matched) == 1
+    assert len(matched[0]["updates"]) == 2
+
+
+def test_add_symptom_update_validation_errors(client, test_patient):
+    create_payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "Cold chills",
+        "severity": 4,
+    }
+    create_res = client.post("/api/symptoms", json=create_payload)
+    symptom_id = create_res.json()["data"]["id"]
+
+    # Severity out of range (15)
+    bad_sev = {
+        "health_state": "improving",
+        "severity": 15,
+        "notes": "Invalid severity"
+    }
+    res = client.post(f"/api/symptoms/{symptom_id}/updates", json=bad_sev)
+    assert res.status_code == UNPROCESSABLE_STATUS
+
+    # Non-existent symptom ID
+    random_id = str(uuid.uuid4())
+    res_404 = client.post(f"/api/symptoms/{random_id}/updates", json={"health_state": "improving", "severity": 2})
+    assert res_404.status_code == status.HTTP_404_NOT_FOUND
+
+
+

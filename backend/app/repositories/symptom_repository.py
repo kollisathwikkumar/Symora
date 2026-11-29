@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.models.symptom import Symptom
+from app.models.symptom_update import SymptomUpdate
 
 
 class SymptomRepository:
@@ -21,6 +22,22 @@ class SymptomRepository:
         db.commit()
         db.refresh(symptom)
         return symptom
+
+    @staticmethod
+    def add_update(db: Session, update: SymptomUpdate) -> SymptomUpdate:
+        db.add(update)
+        db.commit()
+        db.refresh(update)
+        return update
+
+    @staticmethod
+    def get_updates_by_symptom_id(db: Session, symptom_id: uuid.UUID) -> List[SymptomUpdate]:
+        return (
+            db.query(SymptomUpdate)
+            .filter(SymptomUpdate.symptom_id == symptom_id)
+            .order_by(SymptomUpdate.timestamp.asc())
+            .all()
+        )
 
     @staticmethod
     def get_symptoms(

@@ -6,6 +6,7 @@ from app.database import engine, Base, SessionLocal
 from app.models.patient import Patient
 from app.models.symptom import Symptom
 from app.models.medication import Medication
+from app.models.symptom_update import SymptomUpdate
 
 
 def init_db():
@@ -83,6 +84,26 @@ def init_default_data(db: Session):
                     created_at=s.created_at,
                 )
                 db.add(med)
+            db.commit()
+
+        # Seed sample progress updates if none exist
+        update_count = db.query(SymptomUpdate).count()
+        if update_count == 0 and existing_symptoms:
+            from datetime import timedelta
+            # Add an improving update to the latest symptom
+            latest = existing_symptoms[-1]
+            upd1 = SymptomUpdate(
+                id=uuid.uuid4(),
+                symptom_id=latest.id,
+                health_state="improving",
+                severity=max(1, latest.severity - 3),
+                notes="Took Sumatriptan and rested in a dark room. Throbbing sensation significantly subsided.",
+                medication_name="Sumatriptan",
+                medication_dosage="50 mg",
+                timestamp=latest.timestamp + timedelta(hours=3),
+                created_at=latest.timestamp + timedelta(hours=3),
+            )
+            db.add(upd1)
             db.commit()
 
 

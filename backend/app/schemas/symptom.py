@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.schemas.medication import MedicationCreate, MedicationResponse
+from app.schemas.symptom_update import SymptomUpdateResponse
 
 
 class SymptomBase(BaseModel):
@@ -82,6 +83,7 @@ class SymptomResponse(BaseModel):
     original_transcript: Optional[str] = None
     detected_language: Optional[str] = None
     medications: List[MedicationResponse] = Field(default_factory=list)
+    updates: List[SymptomUpdateResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

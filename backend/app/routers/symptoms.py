@@ -6,6 +6,11 @@ from app.database import get_db
 from app.config import settings
 from app.auth import get_current_user, verify_patient_access, AuthenticatedUser
 from app.schemas.symptom import SymptomCreate, SymptomCreateResponse, SymptomResponse
+from app.schemas.symptom_update import (
+    SymptomUpdateCreate,
+    SymptomUpdateCreateResponse,
+    SymptomUpdateResponse,
+)
 from app.schemas.analytics import PatientAnalyticsResponse
 from app.services.symptom_service import SymptomService
 from app.routers.analytics import get_analytics_by_query
@@ -86,6 +91,50 @@ def delete_symptom(
         "message": "Symptom deleted successfully",
         "id": str(symptom_id)
     }
+
+
+@router.post("/{symptom_id}/updates", response_model=SymptomUpdateCreateResponse, status_code=status.HTTP_201_CREATED)
+def add_symptom_update(
+    symptom_id: uuid.UUID,
+    update_in: SymptomUpdateCreate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Record a health progression update (e.g. improving, worsening, resolved) for a specific symptom episode.
+    """
+    symptom = SymptomService.get_symptom_by_id(db, symptom_id)
+    if not symptom:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Symptom with id '{symptom_id}' not found."
+        )
+    verify_patient_access(symptom.patient_id, current_user)
+    update = SymptomService.add_symptom_update(db, symptom_id, update_in)
+    return SymptomUpdateCreateResponse(
+        success=True,
+        message="Health update recorded successfully",
+        data=SymptomUpdateResponse.model_validate(update)
+    )
+
+
+@router.get("/{symptom_id}/updates", response_model=List[SymptomUpdateResponse])
+def get_symptom_updates(
+    symptom_id: uuid.UUID,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Retrieve all chronological health progression updates for a specific symptom episode.
+    """
+    symptom = SymptomService.get_symptom_by_id(db, symptom_id)
+    if not symptom:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Symptom with id '{symptom_id}' not found."
+        )
+    verify_patient_access(symptom.patient_id, current_user)
+    return SymptomService.get_symptom_updates(db, symptom_id)
 
 
 @router.get("/trends", response_model=PatientAnalyticsResponse)

@@ -73,24 +73,42 @@ CREATE TABLE IF NOT EXISTS public.medications (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 4. Indexes for High-Performance Queries
+-- 4. Create Symptom Updates Table (Health State Progression)
+CREATE TABLE IF NOT EXISTS public.symptom_updates (
+    id UUID PRIMARY KEY,
+    symptom_id UUID NOT NULL REFERENCES public.symptoms(id) ON DELETE CASCADE,
+    health_state VARCHAR(50) NOT NULL DEFAULT 'stable',
+    severity INTEGER NOT NULL,
+    notes TEXT,
+    medication_name VARCHAR(255),
+    medication_dosage VARCHAR(100),
+    timestamp TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    CONSTRAINT check_update_severity_range CHECK (severity >= 1 AND severity <= 10)
+);
+
+-- 5. Indexes for High-Performance Queries
 CREATE INDEX IF NOT EXISTS idx_symptoms_patient_timestamp ON public.symptoms (patient_id, timestamp);
 CREATE INDEX IF NOT EXISTS ix_symptoms_patient_id ON public.symptoms (patient_id);
 CREATE INDEX IF NOT EXISTS ix_symptoms_timestamp ON public.symptoms (timestamp);
 CREATE INDEX IF NOT EXISTS idx_medications_symptom_id ON public.medications (symptom_id);
+CREATE INDEX IF NOT EXISTS idx_symptom_updates_symptom_id ON public.symptom_updates (symptom_id);
+CREATE INDEX IF NOT EXISTS idx_symptom_updates_timestamp ON public.symptom_updates (timestamp);
 
--- 5. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
+-- 6. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
 ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.medications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.symptom_updates ENABLE ROW LEVEL SECURITY;
 
--- 6. Revoke Public Anon Access
+-- 7. Revoke Public Anon Access
 -- Prohibit anonymous PostgREST access via the public anon key to protect PHI
 REVOKE ALL ON TABLE public.patients FROM anon;
 REVOKE ALL ON TABLE public.symptoms FROM anon;
 REVOKE ALL ON TABLE public.medications FROM anon;
+REVOKE ALL ON TABLE public.symptom_updates FROM anon;
 
--- 7. Implement Comprehensive Row Level Security (RLS) Policies
+-- 8. Implement Comprehensive Row Level Security (RLS) Policies
 -- Patient isolation policy: Patient reads own record; Clinician/Admin/Service Role reads all
 CREATE POLICY "Patients isolated select" ON public.patients
     FOR SELECT TO authenticated
@@ -130,6 +148,28 @@ CREATE POLICY "Medications authenticated insert" ON public.medications
         EXISTS (
             SELECT 1 FROM public.symptoms s
             WHERE s.id = medications.symptom_id
+            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
+        )
+    );
+
+-- Symptom Updates isolation policy: Accessible if patient owns the parent symptom or has privileged role
+CREATE POLICY "Symptom updates isolated select" ON public.symptom_updates
+    FOR SELECT TO authenticated
+    USING (
+        EXISTS (
+            SELECT 1 FROM public.symptoms s
+            WHERE s.id = symptom_updates.symptom_id
+            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
+        )
+    );
+
+-- Symptom Updates insert policy: Insertable if user owns the parent symptom or has privileged role
+CREATE POLICY "Symptom updates authenticated insert" ON public.symptom_updates
+    FOR INSERT TO authenticated
+    WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.symptoms s
+            WHERE s.id = symptom_updates.symptom_id
             AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
         )
     );
