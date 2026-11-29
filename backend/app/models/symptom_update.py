@@ -46,8 +46,6 @@ class SymptomUpdate(Base):
 
     __table_args__ = (
         CheckConstraint("severity >= 1 AND severity <= 10", name="check_update_severity_range"),
-        Index("idx_symptom_updates_symptom_id", "symptom_id"),
-        Index("idx_symptom_updates_timestamp", "timestamp"),
     )
 
     def __repr__(self):

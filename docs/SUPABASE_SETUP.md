@@ -100,16 +100,15 @@ CREATE TABLE IF NOT EXISTS public.reminders (
     created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
 
--- 6. Indexes for High-Performance Queries
-CREATE INDEX IF NOT EXISTS idx_symptoms_patient_timestamp ON public.symptoms (patient_id, timestamp);
+-- 6. Indexes for High-Performance Queries (Zero Duplicates)
 CREATE INDEX IF NOT EXISTS ix_symptoms_patient_id ON public.symptoms (patient_id);
 CREATE INDEX IF NOT EXISTS ix_symptoms_timestamp ON public.symptoms (timestamp);
-CREATE INDEX IF NOT EXISTS idx_medications_symptom_id ON public.medications (symptom_id);
-CREATE INDEX IF NOT EXISTS idx_symptom_updates_symptom_id ON public.symptom_updates (symptom_id);
-CREATE INDEX IF NOT EXISTS idx_symptom_updates_timestamp ON public.symptom_updates (timestamp);
-CREATE INDEX IF NOT EXISTS idx_reminders_patient_id ON public.reminders (patient_id);
-CREATE INDEX IF NOT EXISTS idx_reminders_reminder_time ON public.reminders (reminder_time);
-CREATE INDEX IF NOT EXISTS idx_reminders_is_active ON public.reminders (is_active);
+CREATE INDEX IF NOT EXISTS ix_medications_symptom_id ON public.medications (symptom_id);
+CREATE INDEX IF NOT EXISTS ix_symptom_updates_symptom_id ON public.symptom_updates (symptom_id);
+CREATE INDEX IF NOT EXISTS ix_symptom_updates_timestamp ON public.symptom_updates (timestamp);
+CREATE INDEX IF NOT EXISTS ix_reminders_patient_id ON public.reminders (patient_id);
+CREATE INDEX IF NOT EXISTS ix_reminders_reminder_time ON public.reminders (reminder_time);
+CREATE INDEX IF NOT EXISTS ix_reminders_is_active ON public.reminders (is_active);
 
 -- 7. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
 ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
@@ -118,79 +117,103 @@ ALTER TABLE public.medications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.symptom_updates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reminders ENABLE ROW LEVEL SECURITY;
 
--- 8. Revoke Public Anon Access
--- Prohibit anonymous PostgREST access via the public anon key to protect PHI
+-- 8. Revoke Public Anon Access (Eliminating Sensitive Columns Exposure)
 REVOKE ALL ON TABLE public.patients FROM anon;
 REVOKE ALL ON TABLE public.symptoms FROM anon;
 REVOKE ALL ON TABLE public.medications FROM anon;
 REVOKE ALL ON TABLE public.symptom_updates FROM anon;
 REVOKE ALL ON TABLE public.reminders FROM anon;
 
--- 8. Implement Comprehensive Row Level Security (RLS) Policies
--- Patient isolation policy: Patient reads own record; Clinician/Admin/Service Role reads all
-CREATE POLICY "Patients isolated select" ON public.patients
+-- 9. Implement Strict, Non-Overlapping Row Level Security Policies
+-- Patients policies (one policy per command to prevent multiple permissive policies)
+CREATE POLICY "patients_select_policy" ON public.patients
     FOR SELECT TO authenticated
-    USING (id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+    USING (id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
 
--- Clinician/Admin manage policy: Clinicians, Admins, and Service Role have full CRUD access
-CREATE POLICY "Clinicians full access" ON public.patients
-    FOR ALL TO authenticated
-    USING (auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
-    WITH CHECK (auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
-
--- Symptoms isolation policy: Patient reads own symptoms; Clinician/Admin/Service Role reads all
-CREATE POLICY "Symptoms isolated select" ON public.symptoms
-    FOR SELECT TO authenticated
-    USING (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
-
--- Symptoms insert policy: Patient inserts for self; Clinician/Admin/Service Role inserts for any
-CREATE POLICY "Symptoms authenticated insert" ON public.symptoms
+CREATE POLICY "patients_insert_policy" ON public.patients
     FOR INSERT TO authenticated
-    WITH CHECK (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+    WITH CHECK ((SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
 
--- Medications isolation policy: Accessible if patient owns the parent symptom or has privileged role
-CREATE POLICY "Medications isolated select" ON public.medications
+CREATE POLICY "patients_update_policy" ON public.patients
+    FOR UPDATE TO authenticated
+    USING (id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))
+    WITH CHECK (id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+CREATE POLICY "patients_delete_policy" ON public.patients
+    FOR DELETE TO authenticated
+    USING ((SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+-- Symptoms policies
+CREATE POLICY "symptoms_select_policy" ON public.symptoms
     FOR SELECT TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.symptoms s
-            WHERE s.id = medications.symptom_id
-            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
-        )
-    );
+    USING (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
 
--- Medications insert policy: Insertable if user owns the parent symptom or has privileged role
-CREATE POLICY "Medications authenticated insert" ON public.medications
+CREATE POLICY "symptoms_insert_policy" ON public.symptoms
     FOR INSERT TO authenticated
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.symptoms s
-            WHERE s.id = medications.symptom_id
-            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
-        )
-    );
+    WITH CHECK (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
 
--- Symptom Updates isolation policy: Accessible if patient owns the parent symptom or has privileged role
-CREATE POLICY "Symptom updates isolated select" ON public.symptom_updates
+CREATE POLICY "symptoms_update_policy" ON public.symptoms
+    FOR UPDATE TO authenticated
+    USING (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))
+    WITH CHECK (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+CREATE POLICY "symptoms_delete_policy" ON public.symptoms
+    FOR DELETE TO authenticated
+    USING (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+-- Medications policies
+CREATE POLICY "medications_select_policy" ON public.medications
     FOR SELECT TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM public.symptoms s
-            WHERE s.id = symptom_updates.symptom_id
-            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
-        )
-    );
+    USING (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = medications.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
 
--- Symptom Updates insert policy: Insertable if user owns the parent symptom or has privileged role
-CREATE POLICY "Symptom updates authenticated insert" ON public.symptom_updates
+CREATE POLICY "medications_insert_policy" ON public.medications
     FOR INSERT TO authenticated
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM public.symptoms s
-            WHERE s.id = symptom_updates.symptom_id
-            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
-        )
-    );
+    WITH CHECK (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = medications.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+CREATE POLICY "medications_update_policy" ON public.medications
+    FOR UPDATE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = medications.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))))
+    WITH CHECK (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = medications.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+CREATE POLICY "medications_delete_policy" ON public.medications
+    FOR DELETE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = medications.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+-- Symptom Updates policies
+CREATE POLICY "symptom_updates_select_policy" ON public.symptom_updates
+    FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = symptom_updates.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+CREATE POLICY "symptom_updates_insert_policy" ON public.symptom_updates
+    FOR INSERT TO authenticated
+    WITH CHECK (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = symptom_updates.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+CREATE POLICY "symptom_updates_update_policy" ON public.symptom_updates
+    FOR UPDATE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = symptom_updates.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))))
+    WITH CHECK (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = symptom_updates.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+CREATE POLICY "symptom_updates_delete_policy" ON public.symptom_updates
+    FOR DELETE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.symptoms s WHERE s.id = symptom_updates.symptom_id AND (s.patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))));
+
+-- Reminders policies
+CREATE POLICY "reminders_select_policy" ON public.reminders
+    FOR SELECT TO authenticated
+    USING (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+CREATE POLICY "reminders_insert_policy" ON public.reminders
+    FOR INSERT TO authenticated
+    WITH CHECK (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+CREATE POLICY "reminders_update_policy" ON public.reminders
+    FOR UPDATE TO authenticated
+    USING (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'))
+    WITH CHECK (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
+
+CREATE POLICY "reminders_delete_policy" ON public.reminders
+    FOR DELETE TO authenticated
+    USING (patient_id = (SELECT auth.uid()) OR (SELECT auth.jwt()->>'role') IN ('clinician', 'admin', 'service_role'));
 
 -- 7. Initialize Default Patient
 INSERT INTO public.patients (id, name, created_at)

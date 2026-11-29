@@ -34,9 +34,5 @@ class Medication(Base):
 
     symptom = relationship("Symptom", back_populates="medications")
 
-    __table_args__ = (
-        Index("idx_medications_symptom_id", "symptom_id"),
-    )
-
     def __repr__(self):
         return f"<Medication(id='{self.id}', symptom_id='{self.symptom_id}', name='{self.name}', dosage='{self.dosage}')>"
