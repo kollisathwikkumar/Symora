@@ -8,14 +8,22 @@ from alembic import command
 from alembic.script import ScriptDirectory
 
 
+def get_alembic_paths():
+    backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    ini_path = os.path.join(backend_dir, "alembic.ini")
+    script_dir = os.path.join(backend_dir, "alembic")
+    return ini_path, script_dir
+
+
 def test_alembic_migrations_sqlite_upgrade_and_downgrade():
     """Verify that alembic upgrade head and downgrade base execute cleanly on SQLite."""
     with tempfile.NamedTemporaryFile(suffix=".db") as tmp:
         db_path = tmp.name
 
-    # Set up alembic config targeting temporary SQLite DB
-    cfg = Config("backend/alembic.ini")
-    cfg.set_main_option("script_location", "backend/alembic")
+    ini_path, script_loc = get_alembic_paths()
+    # Set up alembic config targeting temporary SQLite DB with absolute path (CI agnostic)
+    cfg = Config(ini_path)
+    cfg.set_main_option("script_location", script_loc)
     cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_path}")
 
     # Set env var so env.py picks it up
@@ -42,7 +50,8 @@ def test_alembic_migrations_sqlite_upgrade_and_downgrade():
 
 def test_all_five_tables_have_rls_in_migrations():
     """Verify that all 5 tables have RLS enablement in their creation migrations and consolidated migration."""
-    script_dir = ScriptDirectory("backend/alembic")
+    _, script_loc = get_alembic_paths()
+    script_dir = ScriptDirectory(script_loc)
     revisions = list(script_dir.walk_revisions())
     rev_map = {r.revision: r for r in revisions}
 
