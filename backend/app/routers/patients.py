@@ -20,16 +20,11 @@ def create_patient(
     db: Session = Depends(get_db)
 ):
     """
-    Create a new patient record.
-    Restricted to clinicians and administrators to prevent unauthorized profile injection (SYM-VULN-09).
+    Create a new patient or family member profile.
+    Symora is designed for individuals and families to manage their personal health telemetry.
+    Users can register and maintain profiles for themselves and their family members.
     Generates a high-entropy patient access key for cryptographic authentication.
     """
-    if current_user.role not in ("clinician", "admin", "service_role"):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: Only clinicians and administrators may register new patient profiles."
-        )
-
     from datetime import datetime, timezone
     raw_key = Patient.generate_access_key()
     key_hash = Patient.hash_access_key(raw_key)
@@ -55,11 +50,10 @@ def get_patients(
     db: Session = Depends(get_db)
 ):
     """
-    List patients.
-    Tenant isolation: Patient users can only see their own profile.
-    Clinicians and administrators can view all registered patients.
+    List registered patient and family member profiles.
+    Allows users to view and switch between family profiles (e.g. self, family members).
     """
-    if current_user.role == "patient":
+    if current_user.is_isolated:
         if current_user.patient_id:
             p = PatientRepository.get_by_id(db, current_user.patient_id)
             return [p] if p else []
