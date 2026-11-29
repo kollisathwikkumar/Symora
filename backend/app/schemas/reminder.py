@@ -72,6 +72,18 @@ class ReminderUpdate(BaseModel):
     instructions: Optional[str] = Field(None, max_length=1000)
     is_active: Optional[bool] = None
 
+    @field_validator("medicine_name")
+    @classmethod
+    def validate_medicine_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None:
+            clean = v.strip()
+            if not clean:
+                raise ValueError("Medicine name cannot be empty or whitespace only.")
+            if len(clean) > 255:
+                raise ValueError("Medicine name cannot exceed 255 characters.")
+            return clean
+        return v
+
 
 class ReminderResponse(ReminderBase):
     id: uuid.UUID

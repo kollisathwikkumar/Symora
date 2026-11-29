@@ -4,6 +4,7 @@ from typing import Dict, List, Tuple, Optional
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
+from app.config import settings
 
 class SlidingWindowRateLimiter:
     """
@@ -77,8 +78,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if not path.startswith("/api/") or path == "/health" or path.startswith("/docs") or path.startswith("/openapi.json"):
             return await call_next(request)
 
-        # Allow bypass in unit test environment if configured
-        if request.headers.get("X-Test-Bypass-Rate-Limit") == "symora-test-rate-limit-bypass-key":
+        # Allow bypass strictly in unit test environment (SYM-SEC-105)
+        is_test_env = getattr(settings, "ENVIRONMENT", "development").lower() in ("test", "testing")
+        if is_test_env and request.headers.get("X-Test-Bypass-Rate-Limit") == "symora-test-rate-limit-bypass-key":
             return await call_next(request)
 
         client_ip = request.client.host if request.client else "unknown"

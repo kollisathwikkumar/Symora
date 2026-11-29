@@ -1,7 +1,22 @@
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
+
+
+@event.listens_for(Engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    """
+    Enforce foreign key constraints in SQLite (SYM-SEC-102).
+    By default, SQLite ignores FOREIGN KEY constraints and ON DELETE CASCADE
+    unless PRAGMA foreign_keys = ON is executed on each database connection.
+    """
+    if type(dbapi_connection).__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
 
 def normalize_database_url(url: str) -> str:
     """

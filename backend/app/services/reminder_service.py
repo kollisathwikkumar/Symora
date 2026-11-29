@@ -2,6 +2,7 @@ import json
 import uuid
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.models.reminder import Reminder
@@ -43,6 +44,14 @@ class ReminderService:
 
     @classmethod
     def create_reminder(cls, db: Session, data: ReminderCreate) -> ReminderResponse:
+        from app.repositories.patient_repository import PatientRepository
+        patient = PatientRepository.get_by_id(db, data.patient_id)
+        if not patient:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Cannot create reminder: Patient with id '{data.patient_id}' not found."
+            )
+
         reminder = Reminder(
             id=uuid.uuid4(),
             patient_id=data.patient_id,
@@ -162,7 +171,7 @@ class ReminderService:
             "BEGIN:VALARM\r\n"
             "TRIGGER:-PT0M\r\n"
             "ACTION:DISPLAY\r\n"
-            f"DESCRIPTION:Time to take {reminder.medicine_name}\r\n"
+            f"DESCRIPTION:Time to take {escape_ics(reminder.medicine_name)}\r\n"
             "END:VALARM\r\n"
             "END:VEVENT\r\n"
             "END:VCALENDAR\r\n"

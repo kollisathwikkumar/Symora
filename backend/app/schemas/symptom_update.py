@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -67,8 +67,12 @@ class SymptomUpdateCreate(SymptomUpdateBase):
     @field_validator("timestamp")
     @classmethod
     def validate_timestamp(cls, v: Optional[datetime]) -> Optional[datetime]:
-        if v is not None and v.tzinfo is None:
-            return v.replace(tzinfo=timezone.utc)
+        if v is not None:
+            if v.tzinfo is None:
+                v = v.replace(tzinfo=timezone.utc)
+            max_allowed = datetime.now(timezone.utc) + timedelta(minutes=5)
+            if v > max_allowed:
+                raise ValueError("Health update timestamp cannot be in the future.")
         return v
 
 

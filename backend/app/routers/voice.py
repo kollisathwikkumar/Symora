@@ -137,11 +137,33 @@ async def transcribe_audio(
         total_size = 0
         chunk_size = 64 * 1024
         header_sample = bytearray()
+        first_chunk = True
 
         while True:
             chunk = await file.read(chunk_size)
             if not chunk:
                 break
+
+            # Fast fail on non-audio payloads before allocating disk storage (SYM-SEC-112)
+            if first_chunk:
+                first_chunk = False
+                if len(chunk) >= 4:
+                    # Check magic bytes immediately
+                    is_audio = (
+                        (chunk[:4] == b"RIFF") or
+                        (chunk[:3] == b"ID3" or chunk[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xfa")) or
+                        (chunk[:4] == b"OggS") or
+                        (chunk[:4] == b"fLaC") or
+                        (chunk[:4] == b"\x1a\x45\xdf\xa3") or
+                        (chunk[:2] in (b"\xff\xf1", b"\xff\xf9")) or
+                        (len(chunk) >= 8 and chunk[4:8] in (b"ftyp", b"moov"))
+                    )
+                    if not is_audio:
+                        raise HTTPException(
+                            status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Invalid audio format: unrecognized audio container signature (magic bytes)."
+                        )
+
             total_size += len(chunk)
             if total_size > MAX_AUDIO_FILE_SIZE:
                 raise HTTPException(

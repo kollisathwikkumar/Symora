@@ -126,8 +126,25 @@ def get_current_user(
             token,
             get_jwt_secret(),
             algorithms=["HS256"],
-            options={"verify_aud": False}
+            options={"verify_signature": True, "verify_exp": True, "verify_aud": False},
         )
+        # Verify issuer & audience for Symora tokens (SYM-SEC-103)
+        iss = payload.get("iss")
+        if iss and iss != "symora-health-auth":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Invalid token issuer: '{iss}'.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        aud = payload.get("aud")
+        if aud and aud not in ("authenticated", "symora-api"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Invalid token audience: '{aud}'.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+    except HTTPException:
+        raise
     except PyJWTError:
         # Also try decoding Supabase Anon / Service JWT if configured
         supabase_secret = getattr(settings, "SUPABASE_JWT_SECRET", None)
@@ -137,7 +154,7 @@ def get_current_user(
                     token,
                     supabase_secret,
                     algorithms=["HS256"],
-                    options={"verify_aud": False}
+                    options={"verify_signature": True, "verify_exp": True, "verify_aud": False},
                 )
             except PyJWTError:
                 raise HTTPException(
@@ -167,12 +184,13 @@ def get_current_user(
         user_uuid = uuid.uuid5(uuid.NAMESPACE_DNS, str(sub))
 
     role = payload.get("role", "patient")
-    # In Supabase tokens, role might be 'authenticated' or in user_metadata
-    user_metadata = payload.get("user_metadata", {})
-    if isinstance(user_metadata, dict):
-        role = user_metadata.get("role", role)
+    # Security (SYM-SEC-101): NEVER trust user_metadata for role claims as clients can modify it.
+    # Only trusted app_metadata set by Supabase service_role is checked.
+    app_metadata = payload.get("app_metadata", {})
+    if isinstance(app_metadata, dict) and "role" in app_metadata:
+        role = app_metadata.get("role", role)
 
-    patient_id_claim = payload.get("patient_id") or (user_metadata.get("patient_id") if isinstance(user_metadata, dict) else None)
+    patient_id_claim = payload.get("patient_id") or (app_metadata.get("patient_id") if isinstance(app_metadata, dict) else None)
     parsed_patient_id = None
     if patient_id_claim:
         try:

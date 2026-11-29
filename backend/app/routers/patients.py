@@ -103,7 +103,7 @@ def get_patient_symptoms(
 @router.get("/{patient_id}/recent", response_model=List[SymptomResponse])
 def get_patient_recent_symptoms(
     patient_id: uuid.UUID,
-    limit: int = 5,
+    limit: int = Query(default=5, ge=1, le=100, description="Maximum number of recent symptom entries (1-100)"),
     current_user: AuthenticatedUser = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):

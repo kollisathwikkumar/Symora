@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "symora-secure-jwt-secret-key-change-in-production-2026"
     SUPABASE_JWT_SECRET: Optional[str] = None
     DEV_AUTH_TOKEN: str = "symora-dev-clinician-secret-token-2026"
+    ADMIN_API_KEY: str = "symora-admin-key-2026-secure"
 
     SPEECH_MODEL_PATH: str = "/Users/chipichipi/speech-models/SraVaani-0.5-live"
 

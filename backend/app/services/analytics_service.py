@@ -21,9 +21,11 @@ class AnalyticsService:
 
         now = datetime.now(timezone.utc)
         start_time = now - timedelta(days=days)
+        # Include clock-skew tolerance buffer (SYM-SEC-115) to prevent race conditions on immediate queries
+        end_time = now + timedelta(minutes=5)
 
         symptoms = SymptomRepository.get_by_patient_id_in_timerange(
-            db, patient_id, start_time, now
+            db, patient_id, start_time, end_time
         )
 
         total_entries = len(symptoms)

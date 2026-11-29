@@ -1,4 +1,5 @@
 import uuid
+import hmac
 from typing import Optional
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, Field
@@ -46,18 +47,38 @@ def get_auth_token(req: TokenRequest, db: Session = Depends(get_db)):
         role = "patient"
 
     is_dev_env = getattr(settings, "ENVIRONMENT", "development").lower() in ("development", "test", "testing")
-    valid_admin_keys = [settings.JWT_SECRET]
+    
+    # Secure key verification via constant-time hmac.compare_digest (SYM-SEC-104)
+    valid_admin_keys = []
+    if getattr(settings, "ADMIN_API_KEY", None):
+        valid_admin_keys.append(settings.ADMIN_API_KEY)
+    if getattr(settings, "JWT_SECRET", None):
+        valid_admin_keys.append(settings.JWT_SECRET)
     if is_dev_env and getattr(settings, "DEV_AUTH_TOKEN", None):
         valid_admin_keys.append(settings.DEV_AUTH_TOKEN)
 
+    def is_valid_admin(k: Optional[str]) -> bool:
+        if not k:
+            return False
+        clean_k = k.strip()
+        return any(hmac.compare_digest(clean_k, ak.strip()) for ak in valid_admin_keys if ak)
+
     # Prevent unauthenticated privilege escalation (SYM-VULN-01)
     if role in ("clinician", "admin"):
-        if not req.admin_key or req.admin_key not in valid_admin_keys:
+        if not is_valid_admin(req.admin_key):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Unauthorized privilege escalation: minting '{role}' token requires valid administrator credentials."
             )
         patient_id = req.patient_id
+        # Verify patient exists if bound to a patient (SYM-SEC-114)
+        if patient_id:
+            existing = PatientRepository.get_by_id(db, patient_id)
+            if not existing and not (is_dev_env and patient_id == default_patient_uuid):
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Cannot issue token: Patient with ID '{patient_id}' not found."
+                )
         uid = req.user_id or uuid.uuid4()
         token = create_access_token(
             user_id=uid,
@@ -79,7 +100,14 @@ def get_auth_token(req: TokenRequest, db: Session = Depends(get_db)):
     auth_method = "unverified"
 
     # Path A: Clinician delegation (clinician possesses valid admin_key)
-    if req.admin_key and req.admin_key in valid_admin_keys:
+    if is_valid_admin(req.admin_key):
+        # Verify patient exists (SYM-SEC-114)
+        patient = PatientRepository.get_by_id(db, target_patient_id)
+        if not patient and not (is_dev_env and target_patient_id == default_patient_uuid):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Cannot issue token: Patient with ID '{target_patient_id}' not found."
+            )
         verified = True
         auth_method = "clinician_delegation"
     # Path B: Direct patient access key verification

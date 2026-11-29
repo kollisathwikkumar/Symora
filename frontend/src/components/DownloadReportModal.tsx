@@ -161,6 +161,17 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
     return filteredSymptoms.reduce((acc, s) => acc + (s.medications?.length || 0), 0);
   }, [filteredSymptoms]);
 
+  // HTML sanitization helper against stored XSS (SYM-SEC-106)
+  const escapeHtml = (str: unknown): string => {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
+
   // Generate standalone, professional clinical HTML document
   const buildStandaloneHtmlReport = (): string => {
     const reportRef = `SYM-RPT-${patientId.slice(0, 8).toUpperCase()}`;
@@ -187,8 +198,8 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
 
         const voiceSection = entry.original_transcript
           ? `<div style="margin-top: 10px; padding: 8px 12px; background: #f8fafc; border-left: 3px solid #0284c7; border-radius: 6px; font-size: 12px; color: #475569;">
-               <strong style="color: #0f172a;">Voice Dictation [${getLanguageName(entry.detected_language)}]:</strong>
-               <span style="font-style: italic;">&ldquo;${entry.original_transcript}&rdquo;</span>
+               <strong style="color: #0f172a;">Voice Dictation [${escapeHtml(getLanguageName(entry.detected_language))}]:</strong>
+               <span style="font-style: italic;">&ldquo;${escapeHtml(entry.original_transcript)}&rdquo;</span>
              </div>`
           : '';
 
@@ -199,12 +210,12 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
               (m) => `
               <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-top: 8px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                  <span style="font-weight: 700; color: #0f172a; font-size: 13px;">${m.name}</span>
-                  ${m.dosage ? `<span style="background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px;">${m.dosage}</span>` : ''}
+                  <span style="font-weight: 700; color: #0f172a; font-size: 13px;">${escapeHtml(m.name)}</span>
+                  ${m.dosage ? `<span style="background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px;">${escapeHtml(m.dosage)}</span>` : ''}
                 </div>
                 <div style="display: flex; gap: 16px; font-size: 11px; color: #64748b;">
-                  ${m.frequency ? `<span><strong>Frequency:</strong> ${m.frequency}</span>` : ''}
-                  ${m.duration ? `<span><strong>Duration:</strong> ${m.duration}</span>` : ''}
+                  ${m.frequency ? `<span><strong>Frequency:</strong> ${escapeHtml(m.frequency)}</span>` : ''}
+                  ${m.duration ? `<span><strong>Duration:</strong> ${escapeHtml(m.duration)}</span>` : ''}
                 </div>
               </div>
             `
@@ -243,7 +254,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                   <div>
                     <span style="background: ${stateBg}; color: ${stateFg}; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; text-transform: uppercase;">
-                      ${u.health_state}
+                      ${escapeHtml(u.health_state)}
                     </span>
                     <span style="font-size: 11px; color: #64748b; margin-left: 8px;">${uDt}</span>
                   </div>
@@ -251,8 +262,8 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
                     Updated Severity: ${u.severity} / 10
                   </span>
                 </div>
-                ${u.notes ? `<div style="font-size: 12px; color: #334155; margin-top: 4px;">${u.notes}</div>` : ''}
-                ${u.medication_name ? `<div style="font-size: 11px; color: #64748b; margin-top: 4px;">Medication taken: <strong>${u.medication_name}</strong> ${u.medication_dosage ? `(${u.medication_dosage})` : ''}</div>` : ''}
+                ${u.notes ? `<div style="font-size: 12px; color: #334155; margin-top: 4px;">${escapeHtml(u.notes)}</div>` : ''}
+                ${u.medication_name ? `<div style="font-size: 11px; color: #64748b; margin-top: 4px;">Medication taken: <strong>${escapeHtml(u.medication_name)}</strong> ${u.medication_dosage ? `(${escapeHtml(u.medication_dosage)})` : ''}</div>` : ''}
               </div>
             `;
             })
@@ -285,7 +296,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
             </div>
 
             <div style="font-size: 14px; line-height: 1.6; color: #0f172a; font-weight: 500;">
-              ${entry.symptom_description}
+              ${escapeHtml(entry.symptom_description)}
             </div>
 
             ${voiceSection}
@@ -300,7 +311,7 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Symora Clinical Report - ${patientName}</title>
+  <title>Symora Clinical Report - ${escapeHtml(patientName)}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -466,11 +477,11 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
     <div class="patient-card">
       <div>
         <div class="patient-label">Patient Full Name</div>
-        <div class="patient-value">${patientName}</div>
+        <div class="patient-value">${escapeHtml(patientName)}</div>
       </div>
       <div>
         <div class="patient-label">Patient Record ID</div>
-        <div class="patient-value" style="font-family: monospace; font-size: 13px;">${patientId}</div>
+        <div class="patient-value" style="font-family: monospace; font-size: 13px;">${escapeHtml(patientId)}</div>
       </div>
       <div>
         <div class="patient-label">Assessment Period</div>
@@ -574,7 +585,11 @@ export const DownloadReportModal: React.FC<DownloadReportModalProps> = ({
 
       const escapeCsv = (val: string | number | undefined | null) => {
         if (val === undefined || val === null) return '""';
-        const str = String(val).replace(/"/g, '""');
+        let str = String(val).replace(/"/g, '""');
+        // Prevent CSV / Formula Injection (SYM-SEC-107) for Excel, Calc and Google Sheets
+        if (/^[=+\-@\t\r]/.test(str)) {
+          str = "'" + str;
+        }
         return `"${str}"`;
       };
 

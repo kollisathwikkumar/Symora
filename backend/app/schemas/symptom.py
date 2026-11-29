@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.schemas.medication import MedicationCreate, MedicationResponse
@@ -36,7 +36,8 @@ class SymptomCreate(SymptomBase):
     timestamp: Optional[datetime] = None
     medications: Optional[List[MedicationCreate]] = Field(
         default_factory=list,
-        description="List of medications consumed while experiencing this symptom"
+        max_length=50,
+        description="List of medications consumed while experiencing this symptom (max 50)"
     )
 
     @field_validator("symptom_description")
@@ -68,8 +69,12 @@ class SymptomCreate(SymptomBase):
     @field_validator("timestamp")
     @classmethod
     def validate_timestamp(cls, v: Optional[datetime]) -> Optional[datetime]:
-        if v is not None and v.tzinfo is None:
-            return v.replace(tzinfo=timezone.utc)
+        if v is not None:
+            if v.tzinfo is None:
+                v = v.replace(tzinfo=timezone.utc)
+            max_allowed = datetime.now(timezone.utc) + timedelta(minutes=5)
+            if v > max_allowed:
+                raise ValueError("Symptom timestamp cannot be in the future.")
         return v
 
 

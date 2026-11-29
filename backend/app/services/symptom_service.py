@@ -211,6 +211,17 @@ class SymptomService:
         if ts.tzinfo is None:
             ts = ts.replace(tzinfo=timezone.utc)
 
+        # Enforce temporal causality (SYM-SEC-109): update cannot precede initial symptom episode
+        symptom_ts = symptom.timestamp
+        if symptom_ts.tzinfo is None:
+            symptom_ts = symptom_ts.replace(tzinfo=timezone.utc)
+
+        if ts < symptom_ts:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Temporal causality violation: Health progression update ({ts.isoformat()}) cannot precede initial symptom onset ({symptom_ts.isoformat()})."
+            )
+
         update = SymptomUpdate(
             id=uuid.uuid4(),
             symptom_id=symptom_id,

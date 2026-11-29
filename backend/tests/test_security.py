@@ -1,6 +1,7 @@
 import io
 import uuid
 import wave
+from datetime import datetime, timezone, timedelta
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -341,3 +342,142 @@ class TestDeepSecurityRemediations:
                 assert "Retry-After" in res.headers
                 break
         assert hit_429 is True
+
+    def test_user_metadata_privilege_escalation_blocked(self, unauthed_client, test_patient):
+        """SYM-SEC-101: Tokens with user_metadata specifying role=clinician are NOT elevated."""
+        import jwt
+        token = jwt.encode(
+            {
+                "sub": str(test_patient.id),
+                "role": "patient",
+                "user_metadata": {"role": "clinician"},  # User-controlled metadata
+                "iss": "symora-health-auth",
+                "aud": "authenticated"
+            },
+            settings.JWT_SECRET,
+            algorithm="HS256"
+        )
+        res = unauthed_client.post(
+            "/api/patients",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"name": "Attacker Exploiting Metadata"}
+        )
+        assert res.status_code == status.HTTP_403_FORBIDDEN
+        assert "Only clinicians and administrators" in res.json()["detail"]
+
+    def test_invalid_issuer_rejected(self, unauthed_client, test_patient):
+        """SYM-SEC-103: Tokens from unauthorized issuers are rejected."""
+        import jwt
+        token = jwt.encode(
+            {
+                "sub": str(test_patient.id),
+                "role": "patient",
+                "iss": "rogue-external-auth",
+                "aud": "authenticated"
+            },
+            settings.JWT_SECRET,
+            algorithm="HS256"
+        )
+        res = unauthed_client.get(
+            f"/api/patients/{test_patient.id}",
+            headers={"Authorization": f"Bearer {token}"}
+        )
+        assert res.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "Invalid token issuer" in res.json()["detail"]
+
+    def test_rate_limit_bypass_header_blocked_in_production(self, client, monkeypatch):
+        """SYM-SEC-105: X-Test-Bypass-Rate-Limit header is ineffective in non-test environments."""
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        wav_bytes = create_test_wav_bytes(duration_sec=0.2)
+        hit_429 = False
+        for _ in range(15):
+            res = client.post(
+                "/api/voice/transcribe",
+                files={"file": ("sample.wav", wav_bytes, "audio/wav")},
+                headers={"X-Test-Bypass-Rate-Limit": "symora-test-rate-limit-bypass-key"}
+            )
+            if res.status_code == status.HTTP_429_TOO_MANY_REQUESTS:
+                hit_429 = True
+                break
+        assert hit_429 is True
+
+    def test_future_symptom_timestamp_rejected(self, client, test_patient):
+        """SYM-SEC-108: Symptom timestamps far in the future are rejected with 422."""
+        from datetime import timedelta
+        future_time = datetime.now(timezone.utc) + timedelta(days=365)
+        res = client.post(
+            "/api/symptoms",
+            json={
+                "patient_id": str(test_patient.id),
+                "symptom_description": "Fever and headache in the future",
+                "severity": 6,
+                "timestamp": future_time.isoformat()
+            }
+        )
+        assert res.status_code in (422, status.HTTP_422_UNPROCESSABLE_ENTITY)
+        assert "future" in res.text.lower()
+
+    def test_temporal_causality_symptom_update_before_onset_rejected(self, client, test_patient):
+        """SYM-SEC-109: Health updates dated before initial symptom onset are rejected with 400."""
+        from datetime import timedelta
+        onset = datetime.now(timezone.utc) - timedelta(hours=2)
+        # Create symptom with timestamp = onset
+        s_res = client.post(
+            "/api/symptoms",
+            json={
+                "patient_id": str(test_patient.id),
+                "symptom_description": "Acute back pain",
+                "severity": 7,
+                "timestamp": onset.isoformat()
+            }
+        )
+        assert s_res.status_code == status.HTTP_201_CREATED
+        s_id = s_res.json()["data"]["id"]
+
+        # Attempt update dated 1 hour BEFORE symptom onset
+        earlier_time = onset - timedelta(hours=1)
+        up_res = client.post(
+            f"/api/symptoms/{s_id}/updates",
+            json={
+                "health_state": "worsening",
+                "severity": 8,
+                "timestamp": earlier_time.isoformat()
+            }
+        )
+        assert up_res.status_code == status.HTTP_400_BAD_REQUEST
+        assert "precede initial symptom onset" in up_res.json()["detail"]
+
+    def test_reminder_creation_for_nonexistent_patient_rejected(self, client):
+        """SYM-SEC-110: Creating a reminder for non-existent patient returns 404."""
+        non_existent_id = uuid.uuid4()
+        res = client.post(
+            "/api/reminders",
+            json={
+                "patient_id": str(non_existent_id),
+                "medicine_name": "Paracetamol 500mg",
+                "reminder_time": datetime.now(timezone.utc).isoformat()
+            }
+        )
+        assert res.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_recent_symptoms_invalid_limit_rejected(self, client, test_patient):
+        """SYM-SEC-113: Limit must be bounded between 1 and 100."""
+        res_neg = client.get(f"/api/patients/{test_patient.id}/recent?limit=0")
+        assert res_neg.status_code in (422, status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+        res_over = client.get(f"/api/patients/{test_patient.id}/recent?limit=500")
+        assert res_over.status_code in (422, status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+    def test_clinician_minting_token_for_nonexistent_patient_rejected(self, unauthed_client):
+        """SYM-SEC-114: Clinicians cannot mint tokens bound to non-existent patients."""
+        fake_uuid = uuid.uuid4()
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={
+                "role": "patient",
+                "patient_id": str(fake_uuid),
+                "admin_key": settings.DEV_AUTH_TOKEN
+            }
+        )
+        assert res.status_code == status.HTTP_404_NOT_FOUND
+
