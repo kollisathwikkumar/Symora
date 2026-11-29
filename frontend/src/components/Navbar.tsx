@@ -5,8 +5,8 @@ import { Patient } from '../types';
 import { SymoraWordmark } from './SymoraWordmark';
 
 export interface NavbarProps {
-  currentPage: 'landing' | 'dashboard' | 'form' | 'history';
-  onNavigate: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
+  currentPage: 'landing' | 'dashboard' | 'form' | 'history' | 'reminders';
+  onNavigate: (page: 'landing' | 'dashboard' | 'form' | 'history' | 'reminders') => void;
   backendOnline?: boolean | null;
   selectedPatientId?: string;
   onSelectPatient?: (patientId: string) => void;
@@ -32,11 +32,12 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navItems: Array<{ id: 'landing' | 'dashboard' | 'form' | 'history'; label: string }> = [
+  const navItems: Array<{ id: 'landing' | 'dashboard' | 'form' | 'history' | 'reminders'; label: string }> = [
     { id: 'landing', label: 'Overview' },
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'form', label: 'Symptom Tracker' },
     { id: 'history', label: 'History' },
+    { id: 'reminders', label: 'Reminders' },
   ];
 
   const toggleMenu = () => setIsOpen(!isOpen);

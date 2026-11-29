@@ -23,6 +23,13 @@ class Patient(Base):
         order_by="Symptom.timestamp.asc()"
     )
 
+    reminders = relationship(
+        "Reminder",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+        order_by="Reminder.reminder_time.asc()"
+    )
+
     __table_args__ = (
         CheckConstraint("length(trim(name)) > 0", name="check_patient_name_non_empty"),
     )

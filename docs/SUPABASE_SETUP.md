@@ -87,26 +87,44 @@ CREATE TABLE IF NOT EXISTS public.symptom_updates (
     CONSTRAINT check_update_severity_range CHECK (severity >= 1 AND severity <= 10)
 );
 
--- 5. Indexes for High-Performance Queries
+-- 5. Create Reminders Table (Medication Schedules & QR Sync)
+CREATE TABLE IF NOT EXISTS public.reminders (
+    id UUID PRIMARY KEY,
+    patient_id UUID NOT NULL REFERENCES public.patients(id) ON DELETE CASCADE,
+    medicine_name VARCHAR(255) NOT NULL,
+    dosage VARCHAR(100),
+    reminder_time TIMESTAMPTZ NOT NULL,
+    frequency VARCHAR(50) NOT NULL DEFAULT 'once',
+    instructions TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- 6. Indexes for High-Performance Queries
 CREATE INDEX IF NOT EXISTS idx_symptoms_patient_timestamp ON public.symptoms (patient_id, timestamp);
 CREATE INDEX IF NOT EXISTS ix_symptoms_patient_id ON public.symptoms (patient_id);
 CREATE INDEX IF NOT EXISTS ix_symptoms_timestamp ON public.symptoms (timestamp);
 CREATE INDEX IF NOT EXISTS idx_medications_symptom_id ON public.medications (symptom_id);
 CREATE INDEX IF NOT EXISTS idx_symptom_updates_symptom_id ON public.symptom_updates (symptom_id);
 CREATE INDEX IF NOT EXISTS idx_symptom_updates_timestamp ON public.symptom_updates (timestamp);
+CREATE INDEX IF NOT EXISTS idx_reminders_patient_id ON public.reminders (patient_id);
+CREATE INDEX IF NOT EXISTS idx_reminders_reminder_time ON public.reminders (reminder_time);
+CREATE INDEX IF NOT EXISTS idx_reminders_is_active ON public.reminders (is_active);
 
--- 6. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
+-- 7. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
 ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.medications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.symptom_updates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reminders ENABLE ROW LEVEL SECURITY;
 
--- 7. Revoke Public Anon Access
+-- 8. Revoke Public Anon Access
 -- Prohibit anonymous PostgREST access via the public anon key to protect PHI
 REVOKE ALL ON TABLE public.patients FROM anon;
 REVOKE ALL ON TABLE public.symptoms FROM anon;
 REVOKE ALL ON TABLE public.medications FROM anon;
 REVOKE ALL ON TABLE public.symptom_updates FROM anon;
+REVOKE ALL ON TABLE public.reminders FROM anon;
 
 -- 8. Implement Comprehensive Row Level Security (RLS) Policies
 -- Patient isolation policy: Patient reads own record; Clinician/Admin/Service Role reads all

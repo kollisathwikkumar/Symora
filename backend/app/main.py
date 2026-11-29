@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.database_init import init_default_data
-from app.routers import patients, symptoms, analytics, voice, auth
+from app.routers import patients, symptoms, analytics, voice, auth, reminders
 from app.services.transcription_service import TranscriptionService
 from app.rate_limiter import RateLimitMiddleware
 
@@ -154,3 +154,4 @@ app.include_router(symptoms.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.direct_router, prefix=settings.API_V1_STR)
 app.include_router(voice.router, prefix=settings.API_V1_STR)
+app.include_router(reminders.router, prefix=settings.API_V1_STR)

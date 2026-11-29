@@ -121,3 +121,27 @@ export type MicrophoneState =
   | 'error';
 
 export const DEFAULT_PATIENT_ID = "00000000-0000-0000-0000-000000000001";
+
+export interface Reminder {
+  id: string;
+  patient_id: string;
+  medicine_name: string;
+  dosage?: string | null;
+  reminder_time: string;
+  frequency: string;
+  instructions?: string | null;
+  is_active: boolean;
+  created_at: string;
+  qr_data?: string | null;
+}
+
+export interface ReminderCreateInput {
+  patient_id: string;
+  medicine_name: string;
+  dosage?: string;
+  reminder_time: string;
+  frequency?: string;
+  instructions?: string;
+  is_active?: boolean;
+}
+

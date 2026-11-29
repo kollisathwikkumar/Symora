@@ -7,6 +7,8 @@ import {
   PatientAnalytics,
   VoiceTranscriptionResult,
   TranslationResult,
+  Reminder,
+  ReminderCreateInput,
 } from '../types';
 
 const API_BASE = '/api';
@@ -335,5 +337,47 @@ export const apiService = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text, src_lang: srcLang }),
     });
+  },
+
+  async getReminders(patientId: string, onlyActive = false): Promise<Reminder[]> {
+    let url = `${API_BASE}/reminders?patient_id=${encodeURIComponent(patientId)}`;
+    if (onlyActive) url += '&only_active=true';
+    return fetchWithAuth<Reminder[]>(url, {}, patientId);
+  },
+
+  async createReminder(input: ReminderCreateInput): Promise<{ success: boolean; message: string; data: Reminder }> {
+    return fetchWithAuth<{ success: boolean; message: string; data: Reminder }>(
+      `${API_BASE}/reminders`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      },
+      input.patient_id
+    );
+  },
+
+  async toggleReminder(reminderId: string, patientId?: string): Promise<Reminder> {
+    return fetchWithAuth<Reminder>(
+      `${API_BASE}/reminders/${encodeURIComponent(reminderId)}/toggle`,
+      {
+        method: 'POST',
+      },
+      patientId
+    );
+  },
+
+  async deleteReminder(reminderId: string, patientId?: string): Promise<{ success: boolean; message: string; id: string }> {
+    return fetchWithAuth<{ success: boolean; message: string; id: string }>(
+      `${API_BASE}/reminders/${encodeURIComponent(reminderId)}`,
+      {
+        method: 'DELETE',
+      },
+      patientId
+    );
+  },
+
+  getReminderIcsUrl(reminderId: string): string {
+    return `${API_BASE}/reminders/${encodeURIComponent(reminderId)}/calendar.ics`;
   },
 };

@@ -4,11 +4,12 @@ import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { SymptomFormPage } from './pages/SymptomFormPage';
 import { SymptomHistoryPage } from './pages/SymptomHistoryPage';
+import { RemindersPage } from './pages/RemindersPage';
 import { GridPulse } from './components/ui/grid-pulse';
 import { apiService } from './services/api';
 import { Patient, DEFAULT_PATIENT_ID } from './types';
 
-type Page = 'landing' | 'dashboard' | 'form' | 'history';
+type Page = 'landing' | 'dashboard' | 'form' | 'history' | 'reminders';
 
 function getStoredPatientId(): string {
   try {
@@ -45,9 +46,9 @@ function saveStoredPatients(patients: Patient[]): void {
 
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Page>(() => {
-    const hash = window.location.hash.replace('#', '') as Page;
-    if (['landing', 'dashboard', 'form', 'history'].includes(hash)) {
-      return hash;
+    const rawHash = window.location.hash.replace('#', '').split('?')[0] as Page;
+    if (['landing', 'dashboard', 'form', 'history', 'reminders'].includes(rawHash)) {
+      return rawHash;
     }
     return 'landing';
   });
@@ -111,9 +112,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '') as Page;
-      if (['landing', 'dashboard', 'form', 'history'].includes(hash)) {
-        setCurrentPage(hash);
+      const rawHash = window.location.hash.replace('#', '').split('?')[0] as Page;
+      if (['landing', 'dashboard', 'form', 'history', 'reminders'].includes(rawHash)) {
+        setCurrentPage(rawHash);
       }
     };
     window.addEventListener('hashchange', handleHashChange);
@@ -179,6 +180,15 @@ export const App: React.FC = () => {
         )}
         {currentPage === 'history' && (
           <SymptomHistoryPage
+            onNavigate={navigate}
+            selectedPatientId={selectedPatientId}
+            onSelectPatient={handleSelectPatient}
+            patients={patients}
+            onRefreshPatients={() => loadPatients(selectedPatientId)}
+          />
+        )}
+        {currentPage === 'reminders' && (
+          <RemindersPage
             onNavigate={navigate}
             selectedPatientId={selectedPatientId}
             onSelectPatient={handleSelectPatient}
