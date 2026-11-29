@@ -80,6 +80,10 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
 
   const handleApplyCustomId = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isClinicianOrAdminSession) {
+      setActionError('Arbitrary patient ID selection requires clinician or admin privileges.');
+      return;
+    }
     const trimmed = customIdInput.trim();
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!uuidRegex.test(trimmed)) {

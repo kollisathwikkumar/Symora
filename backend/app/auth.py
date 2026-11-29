@@ -28,7 +28,6 @@ class AuthenticatedUser(BaseModel):
     role: str = Field(default="patient", description="Role: 'patient', 'clinician', or 'admin'")
     patient_id: Optional[uuid.UUID] = Field(default=None, description="Bound patient ID if role is patient")
     email: Optional[str] = None
-    is_isolated: bool = False
 
 
 def get_jwt_secret() -> str:
@@ -205,8 +204,7 @@ def get_current_user(
         user_id=user_uuid,
         role=role,
         patient_id=parsed_patient_id,
-        email=payload.get("email"),
-        is_isolated=bool(payload.get("isolated", False))
+        email=payload.get("email")
     )
 
 

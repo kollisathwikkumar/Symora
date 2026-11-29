@@ -96,12 +96,11 @@ class TestSecurityAuthAndTenantIsolation:
         assert res.status_code == status.HTTP_200_OK
 
     def test_patient_enumeration_prevention(self, unauthed_client, test_patient, second_patient):
-        """When an isolated patient lists /patients, only their own patient record is returned."""
+        """When a patient lists /patients, only their own patient record is returned."""
         patient_token = create_access_token(
             user_id=test_patient.id,
             role="patient",
-            patient_id=test_patient.id,
-            extra_claims={"isolated": True}
+            patient_id=test_patient.id
         )
 
         res = unauthed_client.get(
@@ -304,8 +303,8 @@ class TestDeepSecurityRemediations:
         )
         assert res.status_code == status.HTTP_401_UNAUTHORIZED
 
-    def test_patient_user_can_create_family_patient_profile(self, unauthed_client, test_patient):
-        """Users can register family member profiles and receive a secure access key."""
+    def test_patient_user_cannot_create_patient_profile(self, unauthed_client, test_patient):
+        """SYM-VULN-09: Patient users are forbidden from registering patient profiles."""
         patient_token = create_access_token(
             user_id=test_patient.id,
             role="patient",
@@ -314,12 +313,10 @@ class TestDeepSecurityRemediations:
         res = unauthed_client.post(
             "/api/patients",
             headers={"Authorization": f"Bearer {patient_token}"},
-            json={"name": "Family Member Profile"}
+            json={"name": "Attacker Injected Patient"}
         )
-        assert res.status_code == status.HTTP_201_CREATED
-        data = res.json()
-        assert data["name"] == "Family Member Profile"
-        assert "access_key" in data
+        assert res.status_code == status.HTTP_403_FORBIDDEN
+        assert "Only clinicians and administrators may register new patient profiles" in res.json()["detail"]
 
     def test_invalid_src_lang_rejected_on_translate(self, client):
         """SYM-VULN-12: Unvalidated language code format is rejected with HTTP 422."""
@@ -360,14 +357,13 @@ class TestDeepSecurityRemediations:
             settings.JWT_SECRET,
             algorithm="HS256"
         )
-        res = unauthed_client.get(
-            "/api/auth/me",
-            headers={"Authorization": f"Bearer {token}"}
+        res = unauthed_client.post(
+            "/api/patients",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"name": "Attacker Exploiting Metadata"}
         )
-        assert res.status_code == status.HTTP_200_OK
-        data = res.json()
-        assert data["role"] == "patient"
-        assert data["role"] != "clinician"
+        assert res.status_code == status.HTTP_403_FORBIDDEN
+        assert "Only clinicians and administrators" in res.json()["detail"]
 
     def test_invalid_issuer_rejected(self, unauthed_client, test_patient):
         """SYM-SEC-103: Tokens from unauthorized issuers are rejected."""
