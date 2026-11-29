@@ -5,10 +5,6 @@ import {
   AlertTriangle,
   Languages,
   Loader2,
-  Activity,
-  TrendingDown,
-  TrendingUp,
-  CheckCircle,
   Plus,
   Save,
   CheckCircle2,
@@ -158,32 +154,28 @@ export const SymptomDetailModal: React.FC<SymptomDetailModalProps> = ({
     const s = state.toLowerCase();
     if (s === 'improving') {
       return (
-        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-          <TrendingDown className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-          <span>Improving</span>
+        <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+          Improving
         </span>
       );
     }
     if (s === 'worsening') {
       return (
-        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
-          <TrendingUp className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-          <span>Worsening</span>
+        <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+          Worsening
         </span>
       );
     }
     if (s === 'resolved' || s === 'cured') {
       return (
-        <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
-          <CheckCircle className="w-3 h-3 text-sky-600 dark:text-sky-400" />
-          <span>Resolved / Cured</span>
+        <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 dark:bg-sky-950/80 text-sky-800 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
+          Resolved
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-        <Activity className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-        <span className="capitalize">{state}</span>
+      <span className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 capitalize">
+        {state}
       </span>
     );
   };
@@ -380,9 +372,8 @@ export const SymptomDetailModal: React.FC<SymptomDetailModalProps> = ({
                 className="p-3.5 rounded-xl bg-neutral-100 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-700 space-y-3"
               >
                 <div className="flex items-center justify-between pb-2 border-b border-neutral-200 dark:border-neutral-800">
-                  <span className="text-xs font-bold text-neutral-950 dark:text-white flex items-center space-x-1.5">
-                    <Activity className="w-3.5 h-3.5 text-sky-500" />
-                    <span>New Follow-up Update</span>
+                  <span className="text-xs font-bold text-neutral-950 dark:text-white">
+                    New Follow-up Update
                   </span>
                   <button
                     type="button"
@@ -400,10 +391,10 @@ export const SymptomDetailModal: React.FC<SymptomDetailModalProps> = ({
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                     {[
-                      { key: 'improving', label: 'Improving', color: 'emerald' },
-                      { key: 'worsening', label: 'Worsening', color: 'rose' },
-                      { key: 'resolved', label: 'Cured / Gone', color: 'sky' },
-                      { key: 'stable', label: 'Stable', color: 'amber' },
+                      { key: 'improving', label: 'Improving' },
+                      { key: 'worsening', label: 'Worsening' },
+                      { key: 'resolved', label: 'Resolved' },
+                      { key: 'stable', label: 'Stable' },
                     ].map((st) => (
                       <button
                         key={st.key}

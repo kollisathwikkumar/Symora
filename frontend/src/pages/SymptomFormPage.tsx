@@ -10,11 +10,6 @@ import {
   Languages,
   Loader2,
   Plus,
-  Activity,
-  TrendingUp,
-  TrendingDown,
-  CheckCircle,
-  RefreshCw,
 } from 'lucide-react';
 import { apiService, ApiError } from '../services/api';
 import {
@@ -56,7 +51,6 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
 
   // Existing symptoms for patient (used in update mode)
   const [existingSymptoms, setExistingSymptoms] = useState<Symptom[]>([]);
-  const [loadingSymptoms, setLoadingSymptoms] = useState<boolean>(false);
   const [selectedSymptomId, setSelectedSymptomId] = useState<string>('');
 
   // Mode 1: New Symptom Form State
@@ -89,7 +83,6 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
   // Fetch patient symptoms for selection in update mode
   const fetchPatientSymptoms = async () => {
     try {
-      setLoadingSymptoms(true);
       const data = await apiService.getSymptoms(selectedPatientId);
       // Sort newest first for selection convenience
       const sorted = [...data].reverse();
@@ -99,8 +92,6 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
       }
     } catch (err) {
       console.error('Failed to load patient symptoms for update:', err);
-    } finally {
-      setLoadingSymptoms(false);
     }
   };
 
@@ -412,8 +403,6 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
     setFormError({ title, message, isRetryable });
   };
 
-  const selectedSymptom = existingSymptoms.find((s) => s.id === selectedSymptomId);
-
   const formatShortDate = (dateStr: string) => {
     try {
       const d = new Date(dateStr);
@@ -474,13 +463,12 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
             setMode('new');
             setFormError(null);
           }}
-          className={`flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center justify-center py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             mode === 'new'
               ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-sm ring-1 ring-neutral-200 dark:ring-neutral-700'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200/50 dark:hover:bg-neutral-800/50'
           }`}
         >
-          <Plus className="w-4 h-4" />
           <span>Log New Symptom</span>
         </button>
 
@@ -491,19 +479,13 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
             setFormError(null);
             fetchPatientSymptoms();
           }}
-          className={`flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+          className={`flex items-center justify-center py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
             mode === 'update'
               ? 'bg-white dark:bg-neutral-800 text-neutral-950 dark:text-white shadow-sm ring-1 ring-neutral-200 dark:ring-neutral-700'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200/50 dark:hover:bg-neutral-800/50'
           }`}
         >
-          <Activity className="w-4 h-4 text-sky-500" />
           <span>Add Health Update</span>
-          {existingSymptoms.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800">
-              {existingSymptoms.length} active
-            </span>
-          )}
         </button>
       </div>
 
@@ -822,20 +804,9 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         >
           {/* Section A: Select Target Symptom */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label htmlFor="select-symptom" className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                Select Symptom to Update <span className="text-neutral-900 dark:text-white">*</span>
-              </label>
-              <button
-                type="button"
-                onClick={fetchPatientSymptoms}
-                disabled={loadingSymptoms}
-                className="inline-flex items-center space-x-1 text-xs text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
-              >
-                <RefreshCw className={`w-3 h-3 ${loadingSymptoms ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
-            </div>
+            <label htmlFor="select-symptom" className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Select Symptom to Update <span className="text-neutral-900 dark:text-white">*</span>
+            </label>
 
             {existingSymptoms.length === 0 ? (
               <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-dashed border-neutral-200 dark:border-neutral-800 text-center space-y-2">
@@ -852,58 +823,23 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="space-y-2">
-                <select
-                  id="select-symptom"
-                  value={selectedSymptomId}
-                  onChange={(e) => setSelectedSymptomId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
-                >
-                  {existingSymptoms.map((s) => {
-                    const updateCount = s.updates ? s.updates.length : 0;
-                    return (
-                      <option key={s.id} value={s.id}>
-                        {formatShortDate(s.timestamp)} — Sev: {s.severity}/10 — {s.symptom_description.slice(0, 50)}
-                        {s.symptom_description.length > 50 ? '...' : ''}
-                        {updateCount > 0 ? ` (${updateCount} updates)` : ''}
-                      </option>
-                    );
-                  })}
-                </select>
-
-                {/* Selected Symptom Context Card */}
-                {selectedSymptom && (
-                  <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800/80 space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-neutral-900 dark:text-white flex items-center space-x-1.5">
-                        <Activity className="w-3.5 h-3.5 text-sky-500" />
-                        <span>Tracking Episode</span>
-                      </span>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-[11px] text-neutral-500">
-                          Started: {formatShortDate(selectedSymptom.timestamp)}
-                        </span>
-                        <SeverityBadge severity={selectedSymptom.severity} />
-                      </div>
-                    </div>
-                    <p className="text-neutral-700 dark:text-neutral-300 italic line-clamp-2">
-                      &ldquo;{selectedSymptom.symptom_description}&rdquo;
-                    </p>
-                    {selectedSymptom.updates && selectedSymptom.updates.length > 0 && (
-                      <div className="pt-1.5 border-t border-neutral-200/60 dark:border-neutral-800/60 text-[11px] text-neutral-500 flex items-center justify-between">
-                        <span>Prior updates logged: {selectedSymptom.updates.length}</span>
-                        <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                          Last status:{' '}
-                          <span className="capitalize">
-                            {selectedSymptom.updates[selectedSymptom.updates.length - 1].health_state}
-                          </span>{' '}
-                          (Sev: {selectedSymptom.updates[selectedSymptom.updates.length - 1].severity}/10)
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <select
+                id="select-symptom"
+                value={selectedSymptomId}
+                onChange={(e) => setSelectedSymptomId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
+              >
+                {existingSymptoms.map((s) => {
+                  const updateCount = s.updates ? s.updates.length : 0;
+                  return (
+                    <option key={s.id} value={s.id}>
+                      {formatShortDate(s.timestamp)} — Sev: {s.severity}/10 — {s.symptom_description.slice(0, 50)}
+                      {s.symptom_description.length > 50 ? '...' : ''}
+                      {updateCount > 0 ? ` (${updateCount} updates)` : ''}
+                    </option>
+                  );
+                })}
+              </select>
             )}
           </div>
 
@@ -918,79 +854,55 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
               <button
                 type="button"
                 onClick={() => setUpdateHealthState('improving')}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all ${
+                className={`py-2.5 px-3 rounded-xl border text-center text-xs font-bold transition-all ${
                   updateHealthState === 'improving'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/50 shadow-xs'
+                    ? 'bg-neutral-950 dark:bg-white text-white dark:text-black border-neutral-950 dark:border-white ring-1 ring-neutral-950 dark:ring-white shadow-xs'
                     : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
-                <div className="flex items-center space-x-1.5 mb-1">
-                  <TrendingDown className="w-4 h-4 text-emerald-500" />
-                  <span className="text-xs font-bold">Improving</span>
-                </div>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                  Symptoms easing
-                </span>
+                Improving
               </button>
 
               {/* Worsening */}
               <button
                 type="button"
                 onClick={() => setUpdateHealthState('worsening')}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all ${
+                className={`py-2.5 px-3 rounded-xl border text-center text-xs font-bold transition-all ${
                   updateHealthState === 'worsening'
-                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-900 dark:text-rose-200 ring-2 ring-rose-500/50 shadow-xs'
+                    ? 'bg-neutral-950 dark:bg-white text-white dark:text-black border-neutral-950 dark:border-white ring-1 ring-neutral-950 dark:ring-white shadow-xs'
                     : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
-                <div className="flex items-center space-x-1.5 mb-1">
-                  <TrendingUp className="w-4 h-4 text-rose-500" />
-                  <span className="text-xs font-bold">Worsening</span>
-                </div>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                  Escalating / More pain
-                </span>
+                Worsening
               </button>
 
-              {/* Resolved / Cured */}
+              {/* Resolved */}
               <button
                 type="button"
                 onClick={() => {
                   setUpdateHealthState('resolved');
                   setUpdateSeverity(1);
                 }}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all ${
+                className={`py-2.5 px-3 rounded-xl border text-center text-xs font-bold transition-all ${
                   updateHealthState === 'resolved'
-                    ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-500 text-sky-900 dark:text-sky-200 ring-2 ring-sky-500/50 shadow-xs'
+                    ? 'bg-neutral-950 dark:bg-white text-white dark:text-black border-neutral-950 dark:border-white ring-1 ring-neutral-950 dark:ring-white shadow-xs'
                     : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
-                <div className="flex items-center space-x-1.5 mb-1">
-                  <CheckCircle className="w-4 h-4 text-sky-500" />
-                  <span className="text-xs font-bold">Resolved / Cured</span>
-                </div>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                  Completely gone
-                </span>
+                Resolved
               </button>
 
-              {/* Stable / Unchanged */}
+              {/* Stable */}
               <button
                 type="button"
                 onClick={() => setUpdateHealthState('stable')}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all ${
+                className={`py-2.5 px-3 rounded-xl border text-center text-xs font-bold transition-all ${
                   updateHealthState === 'stable'
-                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-amber-900 dark:text-amber-200 ring-2 ring-amber-500/50 shadow-xs'
+                    ? 'bg-neutral-950 dark:bg-white text-white dark:text-black border-neutral-950 dark:border-white ring-1 ring-neutral-950 dark:ring-white shadow-xs'
                     : 'bg-neutral-50 dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-900'
                 }`}
               >
-                <div className="flex items-center space-x-1.5 mb-1">
-                  <Activity className="w-4 h-4 text-amber-500" />
-                  <span className="text-xs font-bold">Stable</span>
-                </div>
-                <span className="text-[10px] text-neutral-500 dark:text-neutral-400">
-                  No noticeable change
-                </span>
+                Stable
               </button>
             </div>
           </div>
@@ -1029,7 +941,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label htmlFor="update-notes" className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                Progress Notes / What Changed
+                Progress Notes
               </label>
               <span className="text-xs text-neutral-400 dark:text-neutral-500 font-mono">
                 {updateNotes.length} / 2000
@@ -1046,7 +958,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                   setUpdateNotes(e.target.value);
                   setFormError(null);
                 }}
-                placeholder="Describe how the symptom has changed (e.g., headache reduced after sleeping, fever spiked after dinner, pain shifted to upper back)..."
+                placeholder="Notes on current symptoms or changes..."
                 className="w-full h-28 sm:h-32 text-sm p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors resize-none leading-relaxed pb-12"
               />
 
