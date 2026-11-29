@@ -17,7 +17,8 @@
     <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.0+-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch" /></a>
     <a href="https://supabase.com/"><img src="https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase" /></a>
     <a href="https://onnxruntime.ai/"><img src="https://img.shields.io/badge/ONNX_Runtime-int8_Quantized-005CED?style=for-the-badge&logo=onnx&logoColor=white" alt="ONNX Runtime" /></a>
-    <a href="https://docs.pytest.org/"><img src="https://img.shields.io/badge/Pytest-87%2F87_Passing-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest" /></a>
+    <a href="https://github.com/kollisathwikkumar/Symora/actions/workflows/ci.yml"><img src="https://github.com/kollisathwikkumar/Symora/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+    <a href="https://docs.pytest.org/"><img src="https://img.shields.io/badge/Pytest-95%2F95_Passing-success?style=for-the-badge&logo=pytest&logoColor=white" alt="Pytest" /></a>
     <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Vitest-50%2F50_Passing-success?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" /></a>
     <a href="https://owasp.org/www-project-api-security/"><img src="https://img.shields.io/badge/Security-OWASP_Hardened-blueviolet?style=for-the-badge&logo=shield&logoColor=white" alt="OWASP" /></a>
   </p>
