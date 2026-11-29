@@ -1,4 +1,4 @@
-# Python
+# Python & Virtual Environments
 __pycache__/
 *.py[cod]
 *$py.class
@@ -9,25 +9,38 @@ venv/
 .venv/
 *.db
 *.sqlite3
+backend/backend.log
 
-# Node / Vite
+# Node & Frontend Build Artifacts
 node_modules/
 dist/
+dist-ssr/
 .vite/
 *.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Environment & IDE
+# Environment Secrets & Local Configs
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 .DS_Store
+Thumbs.db
 .idea/
 .vscode/
 
-# Pytest / Coverage
+# Testing, Linting & Coverage
 .pytest_cache/
 .coverage
 htmlcov/
-backend/backend.log
+.mypy_cache/
+.ruff_cache/
+.eslintcache/
 
-# Agent / Tool harnesses
+# Agent & Tool harnesses
 .agents/
 skills-lock.json
