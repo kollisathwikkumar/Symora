@@ -26,16 +26,31 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const applyTheme = (newTheme: Theme) => {
+    if (typeof document === 'undefined') return;
     const root = document.documentElement;
+    const body = document.body;
     if (newTheme === 'dark') {
       root.classList.add('dark');
       root.classList.remove('light');
+      if (body) {
+        body.classList.add('dark');
+        body.classList.remove('light');
+      }
+      root.style.colorScheme = 'dark';
+      root.setAttribute('data-theme', 'dark');
     } else {
       root.classList.remove('dark');
       root.classList.add('light');
+      if (body) {
+        body.classList.remove('dark');
+        body.classList.add('light');
+      }
+      root.style.colorScheme = 'light';
+      root.setAttribute('data-theme', 'light');
     }
   };
 
+  // Immediate sync on state change
   useEffect(() => {
     applyTheme(theme);
     try {

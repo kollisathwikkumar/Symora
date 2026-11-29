@@ -16,14 +16,15 @@ def test_patient_analytics_empty(client, test_patient):
 
 
 def test_patient_analytics_with_entries(client, test_patient):
-    now = datetime.now(timezone.utc)
+    # Anchor to 2 days ago at 14:00 UTC so both timestamps are in the past and on the exact same UTC calendar day
+    two_days_ago = (datetime.now(timezone.utc) - timedelta(days=2)).replace(hour=14, minute=0, second=0, microsecond=0)
     client.post(
         "/api/symptoms",
         json={
             "patient_id": str(test_patient.id),
             "symptom_description": "Morning headache",
             "severity": 4,
-            "timestamp": (now - timedelta(hours=4)).isoformat()
+            "timestamp": (two_days_ago - timedelta(hours=4)).isoformat()
         }
     )
     client.post(
@@ -32,7 +33,7 @@ def test_patient_analytics_with_entries(client, test_patient):
             "patient_id": str(test_patient.id),
             "symptom_description": "Evening headache",
             "severity": 8,
-            "timestamp": now.isoformat()
+            "timestamp": two_days_ago.isoformat()
         }
     )
 

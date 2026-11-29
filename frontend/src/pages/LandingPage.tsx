@@ -76,7 +76,11 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             src="/logo.png"
             alt="Symora Logo"
-            className="w-28 h-28 sm:w-36 sm:h-36 object-contain dark:filter dark:invert drop-shadow-md dark:drop-shadow-[0_0_35px_rgba(255,255,255,0.45)] transition-all duration-500 hover:scale-105"
+            className={`w-28 h-28 sm:w-36 sm:h-36 object-contain transition-all duration-500 hover:scale-105 ${
+              isDark
+                ? 'filter invert drop-shadow-[0_0_35px_rgba(255,255,255,0.45)]'
+                : 'filter-none drop-shadow-md'
+            }`}
           />
 
           {/* Brand Wordmark styled after the geometric staggered placement in moody */}
@@ -84,7 +88,11 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="drop-shadow-sm dark:drop-shadow-[0_4px_35px_rgba(255,255,255,0.45)] text-neutral-950 dark:text-white flex justify-center items-center"
+            className={`flex justify-center items-center ${
+              isDark
+                ? 'text-white drop-shadow-[0_4px_35px_rgba(255,255,255,0.45)]'
+                : 'text-neutral-950 drop-shadow-sm'
+            }`}
           >
             <SymoraWordmark size="hero" animated={true} />
           </motion.h1>
@@ -97,13 +105,15 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         >
           <button
             onClick={handleScrollDown}
-            className="group flex flex-col items-center text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white transition-colors duration-300 focus:outline-none"
+            className={`group flex flex-col items-center transition-colors duration-300 focus:outline-none ${
+              isDark ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-black'
+            }`}
             aria-label="Scroll down to explore how Symora works"
           >
             <span className="text-xs font-bold tracking-widest uppercase mb-1 opacity-80 group-hover:opacity-100 transition-opacity">
               Scroll to explore
             </span>
-            <ChevronDown className="w-5 h-5 text-neutral-800 dark:text-white animate-bounce" />
+            <ChevronDown className={`w-5 h-5 ${isDark ? 'text-white' : 'text-neutral-900'} animate-bounce`} />
           </button>
         </motion.div>
       </section>
@@ -111,7 +121,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       {/* ---------------- 2. SCROLLED CONTENT: ECOSYSTEM OVERVIEW (SEAMLESS MERGE) ---------------- */}
       <div
         id="ecosystem-section"
-        className="relative z-10 w-full min-h-screen text-neutral-900 dark:text-white transition-colors duration-200"
+        className={`relative z-10 w-full min-h-screen ${isDark ? 'text-white' : 'text-neutral-900'} transition-colors duration-200`}
       >
           
           {/* Ecosystem Overview Section: Cinematic staggered reveal */}

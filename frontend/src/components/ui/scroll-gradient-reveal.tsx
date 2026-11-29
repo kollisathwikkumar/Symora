@@ -101,12 +101,13 @@ float hash(vec2 p) {
 vec3 ramp(float t) {
     float seg = t * (uCount - 1.0);
     vec3 c = uCol[0];
-    for (int i = 1; i < ${MAX_COLORS}; i++) {
-        if (float(i) < uCount) {
-            float k = clamp(seg - float(i - 1), 0.0, 1.0);
-            c = mix(c, uCol[i], k);
-        }
-    }
+    if (uCount > 1.0) c = mix(c, uCol[1], clamp(seg - 0.0, 0.0, 1.0));
+    if (uCount > 2.0) c = mix(c, uCol[2], clamp(seg - 1.0, 0.0, 1.0));
+    if (uCount > 3.0) c = mix(c, uCol[3], clamp(seg - 2.0, 0.0, 1.0));
+    if (uCount > 4.0) c = mix(c, uCol[4], clamp(seg - 3.0, 0.0, 1.0));
+    if (uCount > 5.0) c = mix(c, uCol[5], clamp(seg - 4.0, 0.0, 1.0));
+    if (uCount > 6.0) c = mix(c, uCol[6], clamp(seg - 5.0, 0.0, 1.0));
+    if (uCount > 7.0) c = mix(c, uCol[7], clamp(seg - 6.0, 0.0, 1.0));
     return c;
 }
 
@@ -135,7 +136,7 @@ void main() {
     vec3 col = ramp(t);
 
     col += (hash(gl_FragCoord.xy + fract(uP * 97.0)) - 0.5) * (uGrain / 255.0);
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
 
@@ -233,11 +234,19 @@ export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('webgl', {
+    const ctx = (canvas.getContext('webgl2', {
       antialias: false,
-      alpha: false,
+      alpha: true,
       premultipliedAlpha: false,
-    });
+    }) || canvas.getContext('webgl', {
+      antialias: false,
+      alpha: true,
+      premultipliedAlpha: false,
+    }) || canvas.getContext('experimental-webgl', {
+      antialias: false,
+      alpha: true,
+      premultipliedAlpha: false,
+    })) as WebGLRenderingContext | null;
 
     if (!ctx) {
       setWebgl(false);
@@ -249,6 +258,11 @@ export const ScrollGradientReveal: React.FC<ScrollGradientRevealProps> = ({
       if (!s) return null;
       ctx.shaderSource(s, src);
       ctx.compileShader(s);
+      if (!ctx.getShaderParameter(s, ctx.COMPILE_STATUS)) {
+        console.warn('WebGL shader compilation failed:', ctx.getShaderInfoLog(s));
+        ctx.deleteShader(s);
+        return null;
+      }
       return s;
     };
 

@@ -43,17 +43,17 @@ export const SymoraWordmark: React.FC<SymoraWordmarkProps> = ({
 
   return (
     <span
-      className={`font-brand font-bold inline-flex items-baseline select-none ${sizeClasses} ${className}`}
+      className={`font-brand font-bold inline-flex items-baseline select-none text-current ${sizeClasses} ${className}`}
       style={{ fontFamily: "'Comfortaa', 'Fredoka', 'Outfit', sans-serif" }}
       aria-label="Symora"
     >
-      <span className="inline-block transition-transform duration-200 hover:scale-105">
+      <span className="inline-block transition-transform duration-200 hover:scale-105 text-current">
         {firstLetter}
       </span>
-      <span className="inline-block transition-transform duration-200 hover:scale-105">
+      <span className="inline-block transition-transform duration-200 hover:scale-105 text-current">
         y
       </span>
-      <span className="inline-block transition-transform duration-200 hover:scale-105">
+      <span className="inline-block transition-transform duration-200 hover:scale-105 text-current">
         m
       </span>
       {animated ? (
@@ -92,10 +92,10 @@ export const SymoraWordmark: React.FC<SymoraWordmarkProps> = ({
           o
         </span>
       )}
-      <span className="inline-block transition-transform duration-200 hover:scale-105">
+      <span className="inline-block transition-transform duration-200 hover:scale-105 text-current">
         r
       </span>
-      <span className="inline-block transition-transform duration-200 hover:scale-105">
+      <span className="inline-block transition-transform duration-200 hover:scale-105 text-current">
         a
       </span>
     </span>

@@ -170,7 +170,7 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors flex items-center space-x-1 ${
                 isCreating
-                  ? 'bg-neutral-200 text-black'
+                  ? 'bg-neutral-200 dark:bg-neutral-700 text-neutral-900 dark:text-white border border-neutral-300 dark:border-neutral-600'
                   : 'bg-neutral-950 text-white dark:bg-white dark:text-black hover:bg-neutral-800 dark:hover:bg-neutral-200'
               }`}
             >
