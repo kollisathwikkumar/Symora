@@ -23,11 +23,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       onClick={toggleTheme}
       whileHover={{ scale: 1.08 }}
       whileTap={{ scale: 0.92 }}
-      className={`rounded-full border transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-white ${buttonPadding} ${
-        isDark
-          ? 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border-neutral-800'
-          : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700 hover:text-black border-neutral-300 shadow-xs'
-      } ${className}`}
+      className={`rounded-full border transition-all duration-200 flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-white bg-neutral-100 dark:bg-neutral-900 hover:bg-neutral-200 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white border-neutral-300 dark:border-neutral-800 shadow-xs ${buttonPadding} ${className}`}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >

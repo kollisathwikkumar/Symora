@@ -20,6 +20,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (stored === 'light' || stored === 'dark') {
         return stored;
       }
+      if (document.documentElement.classList.contains('dark')) {
+        return 'dark';
+      }
+      if (document.documentElement.classList.contains('light')) {
+        return 'light';
+      }
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     return 'dark';
@@ -66,13 +72,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const handleSystemChange = (e: MediaQueryListEvent) => {
       const stored = localStorage.getItem(THEME_STORAGE_KEY);
       if (!stored) {
-        setThemeState(e.matches ? 'dark' : 'light');
+        const next = e.matches ? 'dark' : 'light';
+        applyTheme(next);
+        setThemeState(next);
       }
     };
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'dark')) {
-        setThemeState(e.newValue);
+        const next = e.newValue as Theme;
+        applyTheme(next);
+        setThemeState(next);
       }
     };
 
@@ -85,10 +95,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setThemeState((prev) => {
+      const next: Theme = prev === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch (e) {}
+      return next;
+    });
   };
 
   const setTheme = (newTheme: Theme) => {
+    applyTheme(newTheme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, newTheme);
+    } catch (e) {}
     setThemeState(newTheme);
   };
 

@@ -49,10 +49,10 @@ export default function AlqemistHowItWorks({
   return (
     <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24 text-neutral-900 dark:text-white transition-colors duration-200">
       <motion.div
-        initial={{ opacity: 0, y: 25 }}
+        initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+        viewport={{ once: true, amount: 0.05 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         className="mb-14 max-w-2xl"
       >
         <span className="rounded-md border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-1 text-xs font-semibold tracking-wider text-neutral-700 dark:text-neutral-300 inline-block mb-3 shadow-xs">

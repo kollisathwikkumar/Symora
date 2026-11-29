@@ -76,11 +76,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             src="/logo.png"
             alt="Symora Logo"
-            className={`w-28 h-28 sm:w-36 sm:h-36 object-contain transition-all duration-500 hover:scale-105 ${
-              isDark
-                ? 'filter invert drop-shadow-[0_0_35px_rgba(255,255,255,0.45)]'
-                : 'filter-none drop-shadow-md'
-            }`}
+            className="w-28 h-28 sm:w-36 sm:h-36 object-contain transition-all duration-500 hover:scale-105 filter-none dark:invert drop-shadow-md dark:drop-shadow-[0_0_35px_rgba(255,255,255,0.45)]"
           />
 
           {/* Brand Wordmark styled after the geometric staggered placement in moody */}
@@ -88,11 +84,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className={`flex justify-center items-center ${
-              isDark
-                ? 'text-white drop-shadow-[0_4px_35px_rgba(255,255,255,0.45)]'
-                : 'text-neutral-950 drop-shadow-sm'
-            }`}
+            className="flex justify-center items-center text-neutral-950 dark:text-white drop-shadow-sm dark:drop-shadow-[0_4px_35px_rgba(255,255,255,0.45)]"
           >
             <SymoraWordmark size="hero" animated={true} />
           </motion.h1>
@@ -105,15 +97,13 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         >
           <button
             onClick={handleScrollDown}
-            className={`group flex flex-col items-center transition-colors duration-300 focus:outline-none ${
-              isDark ? 'text-neutral-400 hover:text-white' : 'text-neutral-600 hover:text-black'
-            }`}
+            className="group flex flex-col items-center transition-colors duration-300 focus:outline-none text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
             aria-label="Scroll down to explore how Symora works"
           >
             <span className="text-xs font-bold tracking-widest uppercase mb-1 opacity-80 group-hover:opacity-100 transition-opacity">
               Scroll to explore
             </span>
-            <ChevronDown className={`w-5 h-5 ${isDark ? 'text-white' : 'text-neutral-900'} animate-bounce`} />
+            <ChevronDown className="w-5 h-5 text-neutral-900 dark:text-white animate-bounce" />
           </button>
         </motion.div>
       </section>
@@ -121,7 +111,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       {/* ---------------- 2. SCROLLED CONTENT: ECOSYSTEM OVERVIEW (SEAMLESS MERGE) ---------------- */}
       <div
         id="ecosystem-section"
-        className={`relative z-10 w-full min-h-screen ${isDark ? 'text-white' : 'text-neutral-900'} transition-colors duration-200`}
+        className="relative z-10 w-full min-h-screen text-neutral-900 dark:text-white transition-colors duration-200"
       >
           
           {/* Ecosystem Overview Section: Cinematic staggered reveal */}
@@ -130,7 +120,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: 0.05 }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-neutral-300 dark:border-neutral-800 bg-white/80 dark:bg-neutral-950/80 text-xs font-semibold tracking-wider text-neutral-700 dark:text-neutral-300 mb-8 shadow-xs"
             >
@@ -141,10 +131,10 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="grid gap-10 md:grid-cols-2 md:gap-16 items-start">
               <div>
                 <motion.h2
-                  initial={{ opacity: 0, y: 30 }}
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
                   className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-neutral-950 dark:text-white leading-[1.15] tracking-tight"
                 >
                   Accurate Health Documentation <br />
@@ -152,10 +142,10 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 </motion.h2>
 
                 <motion.p
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.7, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
                   className="mt-5 text-neutral-600 dark:text-neutral-400 font-semibold text-lg sm:text-xl leading-relaxed"
                 >
                   The Symora ecosystem connects on-device voice capture, calibrated severity quantification, and chronological records.
@@ -166,8 +156,8 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 <motion.p
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
                   className="font-medium"
                 >
                   When dealing with health symptoms, patients frequently forget when discomfort began, how intense it was, or how it fluctuated day to day.
@@ -176,8 +166,8 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 <motion.p
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.7, delay: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
                   className="text-neutral-600 dark:text-neutral-400 text-sm md:text-base leading-relaxed"
                 >
                   Symora solves this by providing an on-device voice workflow to record observations in seconds, standardize severity on a calibrated 1 to 10 scale, and build an ascending chronological timeline you can inspect with your physician.
@@ -187,8 +177,8 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.7, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                  viewport={{ once: true, amount: 0.05 }}
+                  transition={{ duration: 0.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
                   className="pt-2 flex flex-wrap items-center gap-4"
                 >
                   <LiquidMetalButton
@@ -267,10 +257,10 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
           {/* ---------------- 4. CLEAR-CUT PRACTICAL VALUE SECTION (SOLID CRUST CARDS) ---------------- */}
           <section className="py-20 md:py-28 px-6 max-w-6xl mx-auto border-t border-neutral-200 dark:border-neutral-900">
             <motion.div
-              initial={{ opacity: 0, y: 25 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-3xl mb-14 space-y-3"
             >
               <span className="rounded-md border border-neutral-300 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-1 text-xs font-semibold tracking-wider text-neutral-700 dark:text-neutral-300 inline-block shadow-xs">

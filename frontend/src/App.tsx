@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useTheme } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { LandingPage } from './pages/LandingPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -74,10 +73,9 @@ export const App: React.FC = () => {
   }, []);
 
   const isLanding = currentPage === 'landing';
-  const { isDark } = useTheme();
 
   return (
-    <div className={`min-h-screen relative flex flex-col ${isDark ? 'bg-black text-white' : 'bg-white text-neutral-900'} selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black overflow-hidden transition-colors duration-200`}>
+    <div className="min-h-screen relative flex flex-col bg-white dark:bg-black text-neutral-900 dark:text-white selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black overflow-hidden transition-colors duration-200">
       <GridPulse className="opacity-40 dark:opacity-75 z-0 pointer-events-none" />
 
       <Navbar
