@@ -231,6 +231,15 @@ export const apiService = {
     return handleResponse<{ success: boolean; message: string; data: Symptom }>(res);
   },
 
+  async deleteSymptom(symptomId: string): Promise<{ success: boolean; message: string; id: string }> {
+    await this.ensureAuthToken();
+    const res = await fetch(`${API_BASE}/symptoms/${encodeURIComponent(symptomId)}`, {
+      method: 'DELETE',
+      headers: getHeaders(),
+    });
+    return handleResponse<{ success: boolean; message: string; id: string }>(res);
+  },
+
   async transcribeVoice(audioBlob: Blob): Promise<VoiceTranscriptionResult> {
     await this.ensureAuthToken();
     const formData = new FormData();

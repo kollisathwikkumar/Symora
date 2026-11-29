@@ -7,11 +7,16 @@ import {
   AlertCircle,
   Languages,
   Download,
+  Trash2,
+  Eye,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
 import { apiService } from '../services/api';
 import { Symptom } from '../types';
 import { getLanguageName } from '../lib/languages';
 import { SeverityBadge } from './SeverityBadge';
+import { SymptomDetailModal } from './SymptomDetailModal';
 
 export interface SymptomHistoryTableProps {
   patientId: string;
@@ -24,6 +29,7 @@ export interface SymptomHistoryTableProps {
 export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
   patientId,
   refreshTrigger = 0,
+  onRefresh,
   onSymptomsLoaded,
   onOpenReport,
 }) => {
@@ -32,6 +38,26 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [severityFilter, setSeverityFilter] = useState<string>('all');
+  const [selectedSymptom, setSelectedSymptom] = useState<Symptom | null>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState<boolean>(false);
+  const [deleteFeedback, setDeleteFeedback] = useState<string | null>(null);
+
+  const handleDeleteSymptom = async (symptomId: string) => {
+    try {
+      await apiService.deleteSymptom(symptomId);
+      setSymptoms((prev) => {
+        const updated = prev.filter((s) => s.id !== symptomId);
+        if (onSymptomsLoaded) onSymptomsLoaded(updated);
+        return updated;
+      });
+      setDeleteFeedback('Symptom record deleted successfully from database.');
+      setTimeout(() => setDeleteFeedback(null), 3500);
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      console.error('Failed to delete symptom:', err);
+      throw err;
+    }
+  };
 
   const fetchHistory = async () => {
     try {
@@ -136,6 +162,23 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
         </div>
       </div>
 
+      {/* Delete Feedback Banner */}
+      {deleteFeedback && (
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between shadow-xs">
+          <div className="flex items-center space-x-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <span>{deleteFeedback}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDeleteFeedback(null)}
+            className="text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Balanced Table Card with Internal Scrolling */}
       <div className="bg-white dark:bg-neutral-900/80 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm flex flex-col overflow-hidden max-h-[460px] transition-colors duration-200">
         {loading ? (
@@ -173,11 +216,20 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
                   <th className="py-3 px-5 w-44">Date & Time</th>
                   <th className="py-3 px-5">Description</th>
                   <th className="py-3 px-5 w-32 text-right">Severity</th>
+                  <th className="py-3 px-5 w-24 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200/80 dark:divide-neutral-800/60 text-xs sm:text-sm text-neutral-700 dark:text-neutral-200">
                 {filteredSymptoms.map((entry, index) => (
-                  <tr key={entry.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40 transition-colors">
+                  <tr
+                    key={entry.id}
+                    onClick={() => {
+                      setSelectedSymptom(entry);
+                      setIsDetailModalOpen(true);
+                    }}
+                    className="hover:bg-neutral-100/70 dark:hover:bg-neutral-800/50 cursor-pointer transition-colors group"
+                    title="Click to view full episode and medication details"
+                  >
                     <td className="py-3.5 px-5 font-mono text-neutral-400 dark:text-neutral-500 text-xs">
                       {index + 1}
                     </td>
@@ -185,7 +237,9 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
                       {formatDate(entry.timestamp)}
                     </td>
                     <td className="py-3.5 px-5 font-medium text-neutral-950 dark:text-white leading-relaxed">
-                      <div>{entry.symptom_description}</div>
+                      <div className="group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                        {entry.symptom_description}
+                      </div>
                       {entry.original_transcript && (
                         <div className="mt-1 flex items-center space-x-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                           <span className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-sky-600 dark:text-sky-400 text-[10px] font-semibold tracking-wide">
@@ -197,9 +251,63 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
                           </span>
                         </div>
                       )}
+                      {entry.medications && entry.medications.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {entry.medications.map((m) => (
+                            <span
+                              key={m.id || m.name}
+                              className="inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-[11px] text-neutral-800 dark:text-neutral-200 font-medium"
+                              title={`${m.name}${m.dosage ? ` (${m.dosage})` : ''}${m.frequency ? ` • ${m.frequency}` : ''}${m.duration ? ` • ${m.duration}` : ''}`}
+                            >
+                              <span className="font-semibold">{m.name}</span>
+                              {m.dosage && (
+                                <span className="text-neutral-500 dark:text-neutral-400 font-mono text-[10px]">
+                                  {m.dosage}
+                                </span>
+                              )}
+                              {(m.frequency || m.duration) && (
+                                <span className="text-neutral-400 dark:text-neutral-500 text-[10px]">
+                                  • {[m.frequency, m.duration].filter(Boolean).join(', ')}
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-5 whitespace-nowrap text-right">
                       <SeverityBadge severity={entry.severity} />
+                    </td>
+                    <td className="py-3.5 px-5 whitespace-nowrap text-center">
+                      <div
+                        className="flex items-center justify-center space-x-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSymptom(entry);
+                            setIsDetailModalOpen(true);
+                          }}
+                          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
+                          title="View details"
+                          aria-label="View details"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedSymptom(entry);
+                            setIsDetailModalOpen(true);
+                          }}
+                          className="p-1.5 rounded-lg text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors"
+                          title="Delete symptom"
+                          aria-label="Delete symptom"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -208,6 +316,17 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
           </div>
         )}
       </div>
+
+      {/* Symptom Detail & Delete Modal Box */}
+      <SymptomDetailModal
+        symptom={selectedSymptom}
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false);
+          setSelectedSymptom(null);
+        }}
+        onDelete={handleDeleteSymptom}
+      />
     </div>
   );
 };

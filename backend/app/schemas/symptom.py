@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from app.schemas.medication import MedicationCreate, MedicationResponse
 
 
 class SymptomBase(BaseModel):
@@ -32,6 +33,10 @@ class SymptomBase(BaseModel):
 class SymptomCreate(SymptomBase):
     patient_id: uuid.UUID
     timestamp: Optional[datetime] = None
+    medications: Optional[List[MedicationCreate]] = Field(
+        default_factory=list,
+        description="List of medications consumed while experiencing this symptom"
+    )
 
     @field_validator("symptom_description")
     @classmethod
@@ -76,6 +81,7 @@ class SymptomResponse(BaseModel):
     created_at: datetime
     original_transcript: Optional[str] = None
     detected_language: Optional[str] = None
+    medications: List[MedicationResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

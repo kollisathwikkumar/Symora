@@ -7,11 +7,28 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from app.models.symptom import Symptom
+from app.models.medication import Medication
 from app.schemas.symptom import SymptomCreate
+from app.schemas.medication import MedicationCreate
 from app.repositories.patient_repository import PatientRepository
 from app.repositories.symptom_repository import SymptomRepository
 
 logger = logging.getLogger(__name__)
+
+
+def _attach_medications(symptom: Symptom, medications_in: Optional[List[MedicationCreate]]) -> None:
+    if not medications_in:
+        return
+    for med_in in medications_in:
+        med = Medication(
+            id=uuid.uuid4(),
+            symptom_id=symptom.id,
+            name=med_in.name,
+            dosage=med_in.dosage,
+            frequency=med_in.frequency,
+            duration=med_in.duration,
+        )
+        symptom.medications.append(med)
 
 
 class SymptomService:
@@ -64,6 +81,7 @@ class SymptomService:
                 timestamp=ts,
                 created_at=now_utc,
             )
+            _attach_medications(symptom, symptom_in.medications)
             try:
                 return SymptomRepository.create(db, symptom)
             except IntegrityError as e:
@@ -93,6 +111,7 @@ class SymptomService:
                 timestamp=ts,
                 created_at=ts,
             )
+            _attach_medications(symptom, symptom_in.medications)
             try:
                 created = SymptomRepository.create(db, symptom)
                 return created
@@ -159,3 +178,18 @@ class SymptomService:
                 detail=f"Patient with id '{patient_id}' not found."
             )
         return SymptomRepository.get_recent_by_patient_id(db, patient_id, limit=limit)
+
+    @staticmethod
+    def get_symptom_by_id(db: Session, symptom_id: uuid.UUID) -> Optional[Symptom]:
+        return SymptomRepository.get_by_id(db, symptom_id)
+
+    @staticmethod
+    def delete_symptom(db: Session, symptom_id: uuid.UUID) -> bool:
+        symptom = SymptomRepository.get_by_id(db, symptom_id)
+        if not symptom:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Symptom with id '{symptom_id}' not found."
+            )
+        SymptomRepository.delete(db, symptom)
+        return True

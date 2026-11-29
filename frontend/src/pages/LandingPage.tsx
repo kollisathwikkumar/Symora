@@ -12,6 +12,7 @@ import { LiquidMetalButton } from '@/components/ui/liquid-metal-button';
 import { Button } from '@/components/ui/button';
 import { SymoraWordmark } from '@/components/SymoraWordmark';
 import { ScrollGradientReveal } from '@/components/ui/scroll-gradient-reveal';
+import { HeroAnimatedBlueGradient } from '@/components/HeroAnimatedBlueGradient';
 
 export interface AboutPageProps {
   onNavigate?: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
@@ -24,6 +25,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   const heroContentOpacity = useTransform(scrollY, [0, 380], [1, 0]);
   const heroContentY = useTransform(scrollY, [0, 380], [0, -50]);
   const heroContentScale = useTransform(scrollY, [0, 380], [1, 0.94]);
+  const heroGlowOpacity = useTransform(scrollY, [0, 420], [1, 0]);
   const scrollIndicatorOpacity = useTransform(scrollY, [0, 160], [1, 0]);
 
   const handleScrollDown = () => {
@@ -52,7 +54,10 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       />
 
       {/* ---------------- 1. STARTING HERO SECTION ---------------- */}
-      <section className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center text-center px-6">
+      <section className="relative z-10 min-h-screen w-full flex flex-col justify-center items-center text-center px-6 overflow-hidden">
+        {/* Animated Blue Gradient Tint Backlit Aura */}
+        <HeroAnimatedBlueGradient opacity={heroGlowOpacity} />
+
         {/* Center Content: Logo and "Symora" with clean scroll parallax fade */}
         <motion.div
           style={{
@@ -60,16 +65,16 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             y: heroContentY,
             scale: heroContentScale,
           }}
-          className="flex flex-col items-center justify-center space-y-6 will-change-transform"
+          className="relative z-10 flex flex-col items-center justify-center space-y-6 will-change-transform"
         >
-          {/* Logo with theme-adaptive monochrome filter */}
+          {/* Logo with theme-adaptive monochrome filter and luminous blue glow */}
           <motion.img
             initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
             src="/logo.png"
             alt="Symora Logo"
-            className="w-28 h-28 sm:w-36 sm:h-36 object-contain transition-all duration-500 hover:scale-105 filter-none dark:invert drop-shadow-md dark:drop-shadow-[0_0_35px_rgba(255,255,255,0.45)]"
+            className="w-28 h-28 sm:w-36 sm:h-36 object-contain transition-all duration-500 hover:scale-105 filter-none dark:invert drop-shadow-[0_0_25px_rgba(56,189,248,0.45)] dark:drop-shadow-[0_0_45px_rgba(56,189,248,0.65)]"
           />
 
           {/* Brand Wordmark styled after the geometric staggered placement in moody */}
@@ -77,7 +82,7 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            className="flex justify-center items-center text-neutral-950 dark:text-white drop-shadow-sm dark:drop-shadow-[0_4px_35px_rgba(255,255,255,0.45)]"
+            className="flex justify-center items-center text-neutral-950 dark:text-white drop-shadow-[0_4px_30px_rgba(56,189,248,0.35)] dark:drop-shadow-[0_4px_45px_rgba(56,189,248,0.55)]"
           >
             <SymoraWordmark size="hero" animated={true} />
           </motion.h1>
@@ -86,17 +91,17 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
         {/* Minimal Scroll Down Trigger (fades as user initiates scroll) */}
         <motion.div
           style={{ opacity: scrollIndicatorOpacity }}
-          className="absolute bottom-10 left-0 right-0 flex justify-center pointer-events-auto"
+          className="absolute bottom-10 left-0 right-0 flex justify-center pointer-events-auto z-10"
         >
           <button
             onClick={handleScrollDown}
-            className="group flex flex-col items-center transition-colors duration-300 focus:outline-none text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
+            className="group flex flex-col items-center transition-colors duration-300 focus:outline-none text-neutral-400 hover:text-white"
             aria-label="Scroll down to explore how Symora works"
           >
             <span className="text-xs font-bold tracking-widest uppercase mb-1 opacity-80 group-hover:opacity-100 transition-opacity">
               Scroll to explore
             </span>
-            <ChevronDown className="w-5 h-5 text-neutral-900 dark:text-white animate-bounce" />
+            <ChevronDown className="w-5 h-5 text-sky-400 dark:text-sky-300 animate-bounce" />
           </button>
         </motion.div>
       </section>

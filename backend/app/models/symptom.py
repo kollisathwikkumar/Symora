@@ -43,6 +43,7 @@ class Symptom(Base):
     )
 
     patient = relationship("Patient", back_populates="symptoms")
+    medications = relationship("Medication", back_populates="symptom", cascade="all, delete-orphan", lazy="joined")
 
     __table_args__ = (
         CheckConstraint("severity >= 1 AND severity <= 10", name="check_severity_range"),

@@ -7,6 +7,15 @@ from app.models.symptom import Symptom
 
 class SymptomRepository:
     @staticmethod
+    def get_by_id(db: Session, symptom_id: uuid.UUID) -> Optional[Symptom]:
+        return db.query(Symptom).filter(Symptom.id == symptom_id).first()
+
+    @staticmethod
+    def delete(db: Session, symptom: Symptom) -> None:
+        db.delete(symptom)
+        db.commit()
+
+    @staticmethod
     def create(db: Session, symptom: Symptom) -> Symptom:
         db.add(symptom)
         db.commit()

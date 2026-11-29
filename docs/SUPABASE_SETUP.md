@@ -62,21 +62,35 @@ CREATE TABLE IF NOT EXISTS public.symptoms (
     CONSTRAINT uq_patient_timestamp UNIQUE (patient_id, timestamp)
 );
 
--- 3. Indexes for High-Performance Chronological & Analytics Queries
+-- 3. Create Medications Table
+CREATE TABLE IF NOT EXISTS public.medications (
+    id UUID PRIMARY KEY,
+    symptom_id UUID NOT NULL REFERENCES public.symptoms(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    dosage VARCHAR(100),
+    frequency VARCHAR(100),
+    duration VARCHAR(100),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+
+-- 4. Indexes for High-Performance Queries
 CREATE INDEX IF NOT EXISTS idx_symptoms_patient_timestamp ON public.symptoms (patient_id, timestamp);
 CREATE INDEX IF NOT EXISTS ix_symptoms_patient_id ON public.symptoms (patient_id);
 CREATE INDEX IF NOT EXISTS ix_symptoms_timestamp ON public.symptoms (timestamp);
+CREATE INDEX IF NOT EXISTS idx_medications_symptom_id ON public.medications (symptom_id);
 
--- 4. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
+-- 5. Enable Row Level Security (RLS) (SYM-VULN-10 Remediation)
 ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.medications ENABLE ROW LEVEL SECURITY;
 
--- 5. Revoke Public Anon Access
+-- 6. Revoke Public Anon Access
 -- Prohibit anonymous PostgREST access via the public anon key to protect PHI
 REVOKE ALL ON TABLE public.patients FROM anon;
 REVOKE ALL ON TABLE public.symptoms FROM anon;
+REVOKE ALL ON TABLE public.medications FROM anon;
 
--- 6. Implement Comprehensive Row Level Security (RLS) Policies
+-- 7. Implement Comprehensive Row Level Security (RLS) Policies
 -- Patient isolation policy: Patient reads own record; Clinician/Admin/Service Role reads all
 CREATE POLICY "Patients isolated select" ON public.patients
     FOR SELECT TO authenticated
@@ -97,6 +111,28 @@ CREATE POLICY "Symptoms isolated select" ON public.symptoms
 CREATE POLICY "Symptoms authenticated insert" ON public.symptoms
     FOR INSERT TO authenticated
     WITH CHECK (patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'));
+
+-- Medications isolation policy: Accessible if patient owns the parent symptom or has privileged role
+CREATE POLICY "Medications isolated select" ON public.medications
+    FOR SELECT TO authenticated
+    USING (
+        EXISTS (
+            SELECT 1 FROM public.symptoms s
+            WHERE s.id = medications.symptom_id
+            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
+        )
+    );
+
+-- Medications insert policy: Insertable if user owns the parent symptom or has privileged role
+CREATE POLICY "Medications authenticated insert" ON public.medications
+    FOR INSERT TO authenticated
+    WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM public.symptoms s
+            WHERE s.id = medications.symptom_id
+            AND (s.patient_id = auth.uid() OR auth.jwt()->>'role' IN ('clinician', 'admin', 'service_role'))
+        )
+    );
 
 -- 7. Initialize Default Patient
 INSERT INTO public.patients (id, name, created_at)

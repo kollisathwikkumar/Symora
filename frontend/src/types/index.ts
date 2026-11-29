@@ -4,6 +4,23 @@ export interface Patient {
   created_at: string;
 }
 
+export interface Medication {
+  id: string;
+  symptom_id: string;
+  name: string;
+  dosage?: string | null;
+  frequency?: string | null;
+  duration?: string | null;
+  created_at: string;
+}
+
+export interface MedicationInput {
+  name: string;
+  dosage?: string;
+  frequency?: string;
+  duration?: string;
+}
+
 export interface Symptom {
   id: string;
   patient_id: string;
@@ -13,6 +30,7 @@ export interface Symptom {
   severity: number;
   timestamp: string;
   created_at: string;
+  medications?: Medication[];
 }
 
 export interface SymptomCreateInput {
@@ -22,6 +40,7 @@ export interface SymptomCreateInput {
   timestamp?: string;
   original_transcript?: string;
   detected_language?: string;
+  medications?: MedicationInput[];
 }
 
 export interface DailyAverage {

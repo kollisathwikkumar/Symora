@@ -9,9 +9,10 @@ import {
   X,
   Languages,
   Loader2,
+  Plus,
 } from 'lucide-react';
 import { apiService, ApiError } from '../services/api';
-import { Patient, DEFAULT_PATIENT_ID, SymptomCreateInput } from '../types';
+import { Patient, DEFAULT_PATIENT_ID, SymptomCreateInput, MedicationInput } from '../types';
 import { getLanguageName } from '../lib/languages';
 import { MicrophoneButton } from '../components/MicrophoneButton';
 import { SeverityBadge } from '../components/SeverityBadge';
@@ -48,8 +49,33 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [formError, setFormError] = useState<FormErrorState | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [medications, setMedications] = useState<MedicationInput[]>([]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const addMedicationRow = (initialData?: Partial<MedicationInput>) => {
+    setMedications((prev) => [
+      ...prev,
+      {
+        name: initialData?.name || '',
+        dosage: initialData?.dosage || '',
+        frequency: initialData?.frequency || '',
+        duration: initialData?.duration || '',
+      },
+    ]);
+  };
+
+  const updateMedicationRow = (index: number, field: keyof MedicationInput, value: string) => {
+    setMedications((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  };
+
+  const removeMedicationRow = (index: number) => {
+    setMedications((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleTranslate = async () => {
     const textToTranslate = description.trim();
@@ -151,6 +177,36 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
       return;
     }
 
+    // Validate medication rows
+    const filledMeds: MedicationInput[] = [];
+    for (let i = 0; i < medications.length; i++) {
+      const med = medications[i];
+      const hasName = Boolean(med.name && med.name.trim());
+      const hasOther = Boolean(
+        (med.dosage && med.dosage.trim()) ||
+        (med.frequency && med.frequency.trim()) ||
+        (med.duration && med.duration.trim())
+      );
+
+      if (!hasName && hasOther) {
+        setFormError({
+          title: 'Validation Error',
+          message: `Medication #${i + 1} has dosage/frequency/duration details but no medication name. Please enter the medicine name or remove the item.`,
+          isRetryable: false,
+        });
+        return;
+      }
+
+      if (hasName) {
+        filledMeds.push({
+          name: med.name.trim(),
+          dosage: med.dosage?.trim() || undefined,
+          frequency: med.frequency?.trim() || undefined,
+          duration: med.duration?.trim() || undefined,
+        });
+      }
+    }
+
     try {
       setSubmitting(true);
       const payload: SymptomCreateInput = {
@@ -159,6 +215,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         severity: severity,
         original_transcript: originalTranscript || undefined,
         detected_language: detectedLanguage || undefined,
+        medications: filledMeds.length > 0 ? filledMeds : undefined,
       };
       if (customTimestamp) {
         payload.timestamp = new Date(customTimestamp).toISOString();
@@ -174,6 +231,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         setDetectedLanguageName(null);
         setSeverity(5);
         setCustomTimestamp('');
+        setMedications([]);
         if (onRefreshPatients) onRefreshPatients();
       }
     } catch (err: any) {
@@ -407,7 +465,100 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
           </div>
         </div>
 
-        {/* Field 3: Optional Timestamp & Action Buttons */}
+        {/* Field 3: Medication Section (Consumed While Facing Issue) */}
+        <div className="space-y-3 pt-3 border-t border-neutral-200 dark:border-neutral-800/80">
+          <div className="flex items-center justify-between">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Medications (Optional)
+            </label>
+
+            <button
+              type="button"
+              onClick={() => addMedicationRow()}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-900 dark:text-white border border-neutral-200 dark:border-neutral-700 transition-colors shadow-xs"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Medication</span>
+            </button>
+          </div>
+
+          {medications.length > 0 && (
+            <div className="space-y-2.5">
+              {medications.map((med, idx) => (
+                <div
+                  key={idx}
+                  className="relative p-3.5 sm:p-4 rounded-xl bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => removeMedicationRow(idx)}
+                    className="absolute top-3 right-3 p-1 rounded-lg text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
+                    title="Remove medication"
+                    aria-label="Remove medication"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pr-8">
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">
+                        Medicine Name <span className="text-neutral-900 dark:text-white">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={med.name}
+                        onChange={(e) => updateMedicationRow(idx, 'name', e.target.value)}
+                        placeholder="e.g. Ibuprofen"
+                        className="w-full px-3 py-2 rounded-lg text-xs sm:text-sm border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">
+                        Dosage
+                      </label>
+                      <input
+                        type="text"
+                        value={med.dosage || ''}
+                        onChange={(e) => updateMedicationRow(idx, 'dosage', e.target.value)}
+                        placeholder="e.g. 400 mg"
+                        className="w-full px-3 py-2 rounded-lg text-xs sm:text-sm border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">
+                        Frequency
+                      </label>
+                      <input
+                        type="text"
+                        value={med.frequency || ''}
+                        onChange={(e) => updateMedicationRow(idx, 'frequency', e.target.value)}
+                        placeholder="e.g. Twice daily"
+                        className="w-full px-3 py-2 rounded-lg text-xs sm:text-sm border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">
+                        Duration
+                      </label>
+                      <input
+                        type="text"
+                        value={med.duration || ''}
+                        onChange={(e) => updateMedicationRow(idx, 'duration', e.target.value)}
+                        placeholder="e.g. 3 days"
+                        className="w-full px-3 py-2 rounded-lg text-xs sm:text-sm border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:ring-1 focus:ring-neutral-950 dark:focus:ring-white transition-colors"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Field 4: Optional Timestamp & Action Buttons */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-neutral-200 dark:border-neutral-800/80">
           <div className="flex items-center space-x-2">
             <label className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
@@ -438,6 +589,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
                 setDescription('');
                 setSeverity(5);
                 setCustomTimestamp('');
+                setMedications([]);
                 setFormError(null);
               }}
               disabled={submitting}

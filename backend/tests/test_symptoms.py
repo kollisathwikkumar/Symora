@@ -356,3 +356,132 @@ def test_get_symptoms_pagination_limit_and_offset(client, test_patient):
     empty_p = client.get(f"/api/symptoms?patient_id={test_patient.id}&limit=10&offset=100")
     assert empty_p.status_code == status.HTTP_200_OK
     assert empty_p.json() == []
+
+
+def test_create_symptom_with_single_medication(client, test_patient):
+    payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "Severe migraine and throbbing temple pain",
+        "severity": 8,
+        "medications": [
+            {
+                "name": "Ibuprofen",
+                "dosage": "400mg",
+                "frequency": "Twice daily",
+                "duration": "3 days"
+            }
+        ]
+    }
+    response = client.post("/api/symptoms", json=payload)
+    assert response.status_code == status.HTTP_201_CREATED
+    data = response.json()
+    assert data["success"] is True
+    symptom_data = data["data"]
+    assert "medications" in symptom_data
+    assert len(symptom_data["medications"]) == 1
+
+    med = symptom_data["medications"][0]
+    assert med["name"] == "Ibuprofen"
+    assert med["dosage"] == "400mg"
+    assert med["frequency"] == "Twice daily"
+    assert med["duration"] == "3 days"
+    assert med["symptom_id"] == symptom_data["id"]
+    assert "id" in med
+
+    # Verify retrieval from endpoint includes medication details
+    get_res = client.get(f"/api/patients/{test_patient.id}/symptoms")
+    assert get_res.status_code == status.HTTP_200_OK
+    symptoms = get_res.json()
+    found = [s for s in symptoms if s["id"] == symptom_data["id"]]
+    assert len(found) == 1
+    assert len(found[0]["medications"]) == 1
+    assert found[0]["medications"][0]["name"] == "Ibuprofen"
+    assert found[0]["medications"][0]["dosage"] == "400mg"
+
+
+def test_create_symptom_with_multiple_medications(client, test_patient):
+    payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "High fever, chills, and productive cough",
+        "severity": 7,
+        "medications": [
+            {
+                "name": "Paracetamol",
+                "dosage": "500mg",
+                "frequency": "Every 6 hours",
+                "duration": "5 days"
+            },
+            {
+                "name": "Amoxicillin",
+                "dosage": "250mg",
+                "frequency": "Three times daily",
+                "duration": "7 days"
+            }
+        ]
+    }
+    response = client.post("/api/symptoms", json=payload)
+    assert response.status_code == status.HTTP_201_CREATED
+    symptom_data = response.json()["data"]
+    assert len(symptom_data["medications"]) == 2
+    med_names = [m["name"] for m in symptom_data["medications"]]
+    assert "Paracetamol" in med_names
+    assert "Amoxicillin" in med_names
+
+
+def test_create_symptom_with_empty_medication_name_rejected(client, test_patient):
+    payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "Stomach cramp",
+        "severity": 5,
+        "medications": [
+            {
+                "name": "   ",
+                "dosage": "100mg"
+            }
+        ]
+    }
+    response = client.post("/api/symptoms", json=payload)
+    assert response.status_code == UNPROCESSABLE_STATUS
+    data = response.json()
+    assert data["success"] is False
+
+
+def test_delete_symptom_success(client, test_patient):
+    # 1. Create a symptom with a medication
+    create_payload = {
+        "patient_id": str(test_patient.id),
+        "symptom_description": "Temporary migraine to be deleted",
+        "severity": 5,
+        "medications": [
+            {
+                "name": "Ibuprofen",
+                "dosage": "400mg",
+                "frequency": "Once",
+                "duration": "1 day"
+            }
+        ]
+    }
+    create_res = client.post("/api/symptoms", json=create_payload)
+    assert create_res.status_code == status.HTTP_201_CREATED
+    symptom_id = create_res.json()["data"]["id"]
+
+    # 2. Delete the symptom
+    del_res = client.delete(f"/api/symptoms/{symptom_id}")
+    assert del_res.status_code == status.HTTP_200_OK
+    del_data = del_res.json()
+    assert del_data["success"] is True
+    assert del_data["id"] == symptom_id
+
+    # 3. Verify it is no longer returned in patient symptoms list
+    get_res = client.get(f"/api/symptoms?patient_id={test_patient.id}")
+    assert get_res.status_code == status.HTTP_200_OK
+    remaining_ids = [s["id"] for s in get_res.json()]
+    assert symptom_id not in remaining_ids
+
+
+def test_delete_symptom_not_found(client, test_patient):
+    random_id = str(uuid.uuid4())
+    del_res = client.delete(f"/api/symptoms/{random_id}")
+    assert del_res.status_code == status.HTTP_404_NOT_FOUND
+
+

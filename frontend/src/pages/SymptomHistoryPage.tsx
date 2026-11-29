@@ -80,6 +80,7 @@ export const SymptomHistoryPage: React.FC<SymptomHistoryPageProps> = ({
           patientId={selectedPatientId}
           onSymptomsLoaded={setSymptomsCache}
           onOpenReport={() => setIsReportModalOpen(true)}
+          onRefresh={onRefreshPatients}
         />
       </div>
 

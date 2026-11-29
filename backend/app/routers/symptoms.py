@@ -63,6 +63,31 @@ def create_symptom(
     )
 
 
+@router.delete("/{symptom_id}", status_code=status.HTTP_200_OK)
+def delete_symptom(
+    symptom_id: uuid.UUID,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Permanently delete a symptom entry and cascade-delete associated medications.
+    Enforces authorization to ensure caller can manage this patient's data.
+    """
+    symptom = SymptomService.get_symptom_by_id(db, symptom_id)
+    if not symptom:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Symptom with id '{symptom_id}' not found."
+        )
+    verify_patient_access(symptom.patient_id, current_user)
+    SymptomService.delete_symptom(db, symptom_id)
+    return {
+        "success": True,
+        "message": "Symptom deleted successfully",
+        "id": str(symptom_id)
+    }
+
+
 @router.get("/trends", response_model=PatientAnalyticsResponse)
 def get_symptoms_trends(
     patient_id: Optional[uuid.UUID] = Query(None, description="Patient ID to analyze trends for"),
