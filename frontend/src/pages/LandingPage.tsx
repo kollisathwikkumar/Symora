@@ -104,23 +104,11 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
       {/* ---------------- 2. SCROLLED CONTENT: ECOSYSTEM OVERVIEW (SEAMLESS MERGE) ---------------- */}
       <div
         id="ecosystem-section"
-        className="relative z-10 w-full min-h-screen text-neutral-900 dark:text-white transition-colors duration-200"
+        className="relative z-10 w-full min-h-screen text-white"
       >
           
           {/* Ecosystem Overview Section: Cinematic staggered reveal */}
-          <section className="py-20 md:py-28 px-6 max-w-6xl mx-auto">
-            {/* Top Pill Badge */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.05 }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex items-center space-x-2 px-3 py-1 rounded-full border border-neutral-300 dark:border-neutral-800 bg-white/80 dark:bg-neutral-950/80 text-xs font-semibold tracking-wider text-neutral-700 dark:text-neutral-300 mb-8 shadow-xs"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-900 dark:bg-white animate-pulse" />
-              <span>Clinical Telemetry & Voice Architecture</span>
-            </motion.div>
-
+          <section className="pt-8 pb-16 md:pt-12 md:pb-24 px-6 max-w-6xl mx-auto">
             <div className="grid gap-10 md:grid-cols-2 md:gap-16 items-start">
               <div>
                 <motion.h2

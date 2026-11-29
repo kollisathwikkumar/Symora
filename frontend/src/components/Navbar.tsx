@@ -17,7 +17,6 @@ export interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   currentPage,
   onNavigate,
-  backendOnline,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolledPastHero, setScrolledPastHero] = useState(false);
@@ -51,14 +50,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           : 'opacity-100 translate-y-0'
       }`}
     >
-      {/* Compact, floating pill with light & dark mode support */}
-      <div className="inline-flex items-center gap-4 sm:gap-6 px-4 sm:px-5 py-2.5 bg-white/90 dark:bg-neutral-950/90 backdrop-blur-xl border border-neutral-200 dark:border-neutral-800 rounded-full shadow-lg dark:shadow-2xl relative z-10 pointer-events-auto transition-colors duration-200">
+      {/* Compact, floating pill */}
+      <div className="inline-flex items-center gap-5 sm:gap-6 px-4 sm:px-5 py-2.5 bg-neutral-950/90 backdrop-blur-xl border border-neutral-800 rounded-full shadow-2xl relative z-10 pointer-events-auto">
         
         {/* Left Side: Logo Button */}
         <button
           type="button"
           onClick={() => onNavigate('landing')}
-          className="flex items-center cursor-pointer p-0.5 rounded-full focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:focus:ring-white"
+          className="flex items-center cursor-pointer p-0.5 rounded-full focus:outline-none focus:ring-1 focus:ring-white"
           title="Symora Home"
           aria-label="Symora Home"
         >
@@ -72,7 +71,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <img
               src="/logo.png"
               alt="Symora Logo"
-              className="w-6 h-6 object-contain dark:filter dark:invert drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all"
+              className="w-6 h-6 object-contain filter invert drop-shadow-[0_0_8px_rgba(255,255,255,0.4)]"
             />
           </motion.div>
         </button>
@@ -94,8 +93,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => onNavigate(item.id)}
                   className={`text-sm tracking-tight transition-all duration-200 font-medium ${
                     isActive
-                      ? 'text-neutral-950 dark:text-white font-bold drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]'
-                      : 'text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'
+                      ? 'text-white font-bold drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]'
+                      : 'text-neutral-400 hover:text-white'
                   }`}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -105,23 +104,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             );
           })}
         </nav>
-
-        {/* Backend Status Indicator */}
-        {backendOnline !== null && backendOnline !== undefined && (
-          <div
-            className="hidden sm:flex items-center space-x-1.5 pl-1 text-[11px] font-medium"
-            title={backendOnline ? 'Backend service online' : 'Backend service unreachable'}
-          >
-            <span
-              className={`w-2 h-2 rounded-full ${
-                backendOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
-              }`}
-            />
-            <span className="text-neutral-500 dark:text-neutral-400 text-[10px]">
-              {backendOnline ? 'Live' : 'Offline'}
-            </span>
-          </div>
-        )}
 
         {/* Mobile Menu Button */}
         <motion.button
