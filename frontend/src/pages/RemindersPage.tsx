@@ -257,6 +257,12 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
     setCameraActive(false);
   };
 
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
   const processDecodedString = async (rawCode: string) => {
     stopCamera();
     setScannerOpen(false);

@@ -147,7 +147,9 @@ def download_reminder_ics(
         )
     verify_patient_access(reminder.patient_id, current_user)
     ics_text = ReminderService.generate_ics(reminder)
-    filename = f"reminder-{reminder.medicine_name.lower().replace(' ', '-')}.ics"
+    import re
+    safe_name = re.sub(r'[^a-zA-Z0-9_\-]', '', reminder.medicine_name.lower().replace(' ', '-'))[:40] or "medication"
+    filename = f"reminder-{safe_name}.ics"
     return Response(
         content=ics_text,
         media_type="text/calendar",

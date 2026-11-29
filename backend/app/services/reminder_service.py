@@ -132,6 +132,12 @@ class ReminderService:
         if reminder.instructions:
             desc += f" Instructions: {reminder.instructions}."
 
+        def escape_ics(s: str) -> str:
+            return s.replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\r', '').replace('\n', '\\n')
+
+        summary = escape_ics(summary)
+        desc = escape_ics(desc)
+
         rrule = ""
         freq_lower = reminder.frequency.lower()
         if "daily" in freq_lower or freq_lower == "morning_evening":
