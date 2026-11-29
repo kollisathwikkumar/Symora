@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user, verify_patient_access, AuthenticatedUser
-from app.schemas.patient import PatientCreate, PatientResponse
+from app.schemas.patient import PatientCreate, PatientResponse, PatientCreateResponse
 from app.schemas.symptom import SymptomResponse
 from app.models.patient import Patient
 from app.repositories.patient_repository import PatientRepository
@@ -13,7 +13,7 @@ from app.services.symptom_service import SymptomService
 router = APIRouter(prefix="/patients", tags=["Patients"])
 
 
-@router.post("", response_model=PatientResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=PatientCreateResponse, status_code=status.HTTP_201_CREATED)
 def create_patient(
     patient_in: PatientCreate,
     current_user: AuthenticatedUser = Depends(get_current_user),
@@ -22,6 +22,7 @@ def create_patient(
     """
     Create a new patient record.
     Restricted to clinicians and administrators to prevent unauthorized profile injection (SYM-VULN-09).
+    Generates a high-entropy patient access key for cryptographic authentication.
     """
     if current_user.role not in ("clinician", "admin", "service_role"):
         raise HTTPException(
@@ -30,12 +31,22 @@ def create_patient(
         )
 
     from datetime import datetime, timezone
+    raw_key = Patient.generate_access_key()
+    key_hash = Patient.hash_access_key(raw_key)
+
     new_patient = Patient(
         id=patient_in.id or uuid.uuid4(),
         name=patient_in.name.strip(),
-        created_at=datetime.now(timezone.utc)
+        created_at=datetime.now(timezone.utc),
+        access_key_hash=key_hash
     )
-    return PatientRepository.create(db, new_patient)
+    created = PatientRepository.create(db, new_patient)
+    return PatientCreateResponse(
+        id=created.id,
+        name=created.name,
+        created_at=created.created_at,
+        access_key=raw_key
+    )
 
 
 @router.get("", response_model=List[PatientResponse])

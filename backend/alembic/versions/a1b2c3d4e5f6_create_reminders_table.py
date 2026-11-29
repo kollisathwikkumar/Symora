@@ -36,6 +36,10 @@ def upgrade() -> None:
     op.create_index('idx_reminders_reminder_time', 'reminders', ['reminder_time'], unique=False)
     op.create_index('idx_reminders_is_active', 'reminders', ['is_active'], unique=False)
 
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.execute("ALTER TABLE public.reminders ENABLE ROW LEVEL SECURITY;")
+
 
 def downgrade() -> None:
     op.drop_index('idx_reminders_is_active', table_name='reminders')

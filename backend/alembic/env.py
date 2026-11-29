@@ -19,7 +19,8 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-db_url = normalize_database_url(settings.DATABASE_URL)
+raw_url = os.environ.get("DATABASE_URL") or settings.DATABASE_URL
+db_url = normalize_database_url(raw_url)
 
 config.set_main_option("sqlalchemy.url", db_url)
 

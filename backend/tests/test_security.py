@@ -211,16 +211,87 @@ class TestDeepSecurityRemediations:
         )
         assert res.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_patient_token_minting_allowed(self, unauthed_client, test_patient):
-        """SYM-VULN-01: Anonymous callers can safely initialize patient session."""
+    def test_unauthenticated_arbitrary_patient_token_minting_rejected(self, unauthed_client, test_patient):
+        """Tenant Isolation: Anonymous callers cannot mint tokens for arbitrary patient IDs without verification."""
         res = unauthed_client.post(
             "/api/auth/token",
             json={"role": "patient", "patient_id": str(test_patient.id)}
+        )
+        assert res.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "Patient identity verification required" in res.json()["detail"]
+
+    def test_authenticated_patient_token_minting_with_valid_key(self, unauthed_client, db_session):
+        """Verified Patient Identity: Patient providing valid patient_key receives bound JWT."""
+        raw_key = Patient.generate_access_key()
+        patient = Patient(
+            id=uuid.uuid4(),
+            name="Alice Verified",
+            access_key_hash=Patient.hash_access_key(raw_key)
+        )
+        db_session.add(patient)
+        db_session.commit()
+
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={
+                "role": "patient",
+                "patient_id": str(patient.id),
+                "patient_key": raw_key
+            }
+        )
+        assert res.status_code == status.HTTP_200_OK
+        data = res.json()
+        assert data["role"] == "patient"
+        assert data["patient_id"] == str(patient.id)
+        assert "access_token" in data
+
+    def test_patient_token_minting_with_invalid_key_rejected(self, unauthed_client, db_session):
+        """Tenant Isolation: Patient providing invalid patient_key is rejected."""
+        raw_key = Patient.generate_access_key()
+        patient = Patient(
+            id=uuid.uuid4(),
+            name="Bob Target",
+            access_key_hash=Patient.hash_access_key(raw_key)
+        )
+        db_session.add(patient)
+        db_session.commit()
+
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={
+                "role": "patient",
+                "patient_id": str(patient.id),
+                "patient_key": "sym_pk_invalid_attacker_key"
+            }
+        )
+        assert res.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "Patient authentication failed" in res.json()["detail"]
+
+    def test_clinician_delegated_patient_token_minting(self, unauthed_client, test_patient):
+        """Clinician Delegation: Clinicians with admin_key can mint tokens for any patient."""
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={
+                "role": "patient",
+                "patient_id": str(test_patient.id),
+                "admin_key": settings.DEV_AUTH_TOKEN
+            }
         )
         assert res.status_code == status.HTTP_200_OK
         data = res.json()
         assert data["role"] == "patient"
         assert data["patient_id"] == str(test_patient.id)
+
+    def test_dev_sandbox_default_patient_token_minting(self, unauthed_client):
+        """Dev Sandbox: Default patient (Alex Johnson) is permitted for zero-config local testing in dev/test."""
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={"role": "patient", "patient_id": settings.DEFAULT_PATIENT_ID}
+        )
+        assert res.status_code == status.HTTP_200_OK
+        data = res.json()
+        assert data["role"] == "patient"
+        assert data["patient_id"] == settings.DEFAULT_PATIENT_ID
 
     def test_dev_tokens_rejected_in_production(self, unauthed_client, monkeypatch):
         """SYM-VULN-02: Hardcoded dev tokens are rejected when ENVIRONMENT != development."""

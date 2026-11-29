@@ -2,7 +2,18 @@ import os
 import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any
-import jwt
+try:
+    import jwt
+    if not hasattr(jwt, "encode") or not hasattr(jwt, "decode"):
+        jwt = None
+        class PyJWTError(Exception):
+            pass
+    else:
+        PyJWTError = jwt.PyJWTError
+except ImportError:
+    jwt = None
+    class PyJWTError(Exception):
+        pass
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
@@ -44,6 +55,11 @@ def create_access_token(
     }
     if extra_claims:
         payload.update(extra_claims)
+
+    if jwt is None:
+        raise RuntimeError(
+            "PyJWT is required for generating access tokens. Please install: pip install pyjwt>=2.8.0"
+        )
 
     token = jwt.encode(payload, get_jwt_secret(), algorithm="HS256")
     return token
@@ -96,6 +112,13 @@ def get_current_user(
                 email="patient@symora.health"
             )
 
+    if jwt is None:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="JWT library (PyJWT) is not available on this server. Please install 'pyjwt>=2.8.0'.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # Decode and verify JWT
     try:
         # First attempt with application JWT secret
@@ -105,7 +128,7 @@ def get_current_user(
             algorithms=["HS256"],
             options={"verify_aud": False}
         )
-    except jwt.PyJWTError:
+    except PyJWTError:
         # Also try decoding Supabase Anon / Service JWT if configured
         supabase_secret = getattr(settings, "SUPABASE_JWT_SECRET", None)
         if supabase_secret:
@@ -116,7 +139,7 @@ def get_current_user(
                     algorithms=["HS256"],
                     options={"verify_aud": False}
                 )
-            except jwt.PyJWTError:
+            except PyJWTError:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid or expired authentication token.",

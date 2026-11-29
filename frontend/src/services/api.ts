@@ -140,6 +140,30 @@ async function fetchWithAuth<T>(
   return handleResponse<T>(res);
 }
 
+export function getStoredPatientKey(patientId: string): string | undefined {
+  try {
+    const raw = localStorage.getItem('symora_patient_keys');
+    if (raw) {
+      const keys = JSON.parse(raw);
+      return keys[patientId.toLowerCase()];
+    }
+  } catch {
+    // ignore
+  }
+  return undefined;
+}
+
+export function storePatientKey(patientId: string, accessKey: string): void {
+  try {
+    const raw = localStorage.getItem('symora_patient_keys');
+    const keys = raw ? JSON.parse(raw) : {};
+    keys[patientId.toLowerCase()] = accessKey;
+    localStorage.setItem('symora_patient_keys', JSON.stringify(keys));
+  } catch {
+    // ignore
+  }
+}
+
 export const apiService = {
   setAuthToken(token: string, role?: string) {
     try {
@@ -164,12 +188,29 @@ export const apiService = {
     return isClinicianOrAdmin();
   },
 
-  async requestToken(role: 'patient' | 'clinician' = 'patient', patientId?: string): Promise<string> {
+  getStoredPatientKey(patientId: string): string | undefined {
+    return getStoredPatientKey(patientId);
+  },
+
+  storePatientKey(patientId: string, accessKey: string): void {
+    storePatientKey(patientId, accessKey);
+  },
+
+  async requestToken(
+    role: 'patient' | 'clinician' = 'patient',
+    patientId?: string,
+    patientKey?: string
+  ): Promise<string> {
     try {
+      const key = patientKey || (patientId ? getStoredPatientKey(patientId) : undefined);
+      const payload: Record<string, any> = { role, patient_id: patientId };
+      if (key) {
+        payload.patient_key = key;
+      }
       const res = await fetch(`${API_BASE}/auth/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role, patient_id: patientId }),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
         const data = await res.json();
@@ -184,7 +225,7 @@ export const apiService = {
     return '';
   },
 
-  async ensureAuthToken(targetPatientId?: string): Promise<string> {
+  async ensureAuthToken(targetPatientId?: string, patientKey?: string): Promise<string> {
     const existing = getAuthToken();
     if (existing) {
       const role = parseJwtRole(existing);
@@ -203,10 +244,13 @@ export const apiService = {
         return existing;
       }
     }
-    return await this.requestToken('patient', targetPatientId);
+    return await this.requestToken('patient', targetPatientId, patientKey);
   },
 
-  async switchPatient(patientId: string): Promise<string> {
+  async switchPatient(patientId: string, patientKey?: string): Promise<string> {
+    if (patientKey) {
+      storePatientKey(patientId, patientKey);
+    }
     const existing = getAuthToken();
     if (existing) {
       const role = parseJwtRole(existing);
@@ -218,7 +262,7 @@ export const apiService = {
         return existing;
       }
     }
-    return await this.requestToken('patient', patientId);
+    return await this.requestToken('patient', patientId, patientKey);
   },
 
   async getHealth(): Promise<{ status: string; database: string }> {
@@ -231,11 +275,15 @@ export const apiService = {
   },
 
   async createPatient(name: string, id?: string): Promise<Patient> {
-    return fetchWithAuth<Patient>(`${API_BASE}/patients`, {
+    const created = await fetchWithAuth<Patient>(`${API_BASE}/patients`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, id }),
     });
+    if (created && created.id && created.access_key) {
+      storePatientKey(created.id, created.access_key);
+    }
+    return created;
   },
 
   async getPatient(patientId: string): Promise<Patient> {

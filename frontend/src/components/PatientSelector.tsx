@@ -6,7 +6,8 @@ import {
   X,
   AlertCircle,
   Copy,
-  Check
+  Check,
+  Key
 } from 'lucide-react';
 import { Patient } from '../types';
 import { apiService } from '../services/api';
@@ -35,6 +36,8 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [creatingLoading, setCreatingLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [createdAccessKey, setCreatedAccessKey] = useState<{ id: string; name: string; key: string } | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   const activeRole = userRole || apiService.getUserRole();
   const isClinicianOrAdminSession = activeRole === 'clinician' || activeRole === 'admin';
@@ -59,6 +62,9 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
       setCreatingLoading(true);
       setActionError(null);
       const created = await apiService.createPatient(trimmed);
+      if (created.access_key) {
+        setCreatedAccessKey({ id: created.id, name: created.name, key: created.access_key });
+      }
       if (onRefreshPatients) {
         await onRefreshPatients();
       }
@@ -234,6 +240,45 @@ export const PatientSelector: React.FC<PatientSelectorProps> = ({
         <div className="p-3 rounded-xl bg-rose-50 dark:bg-red-950/40 border border-rose-200 dark:border-red-900/50 text-rose-700 dark:text-red-300 text-xs font-medium flex items-center space-x-2">
           <AlertCircle className="w-4 h-4 text-rose-500 dark:text-red-400 shrink-0" />
           <span className="truncate">{actionError}</span>
+        </div>
+      )}
+
+      {/* Newly Created Patient Key Banner */}
+      {createdAccessKey && (
+        <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl space-y-2">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-1.5 text-emerald-800 dark:text-emerald-200 text-xs font-bold">
+              <Key className="w-3.5 h-3.5" />
+              <span>Patient Created: Verified Access Key</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCreatedAccessKey(null)}
+              className="text-emerald-600 hover:text-black dark:text-emerald-400 dark:hover:text-white p-0.5 rounded transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
+            Key saved in local storage. Use this key to authenticate as {createdAccessKey.name}:
+          </p>
+          <div className="flex items-center space-x-2 bg-white dark:bg-neutral-900 border border-emerald-200 dark:border-emerald-800/80 px-2.5 py-1.5 rounded-lg">
+            <code className="text-[11px] font-mono text-emerald-900 dark:text-emerald-100 flex-1 truncate select-all">
+              {createdAccessKey.key}
+            </code>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(createdAccessKey.key);
+                setCopiedKey(true);
+                setTimeout(() => setCopiedKey(false), 2000);
+              }}
+              className="text-xs text-emerald-700 dark:text-emerald-300 hover:text-emerald-900 flex items-center space-x-1"
+            >
+              {copiedKey ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedKey ? 'Copied' : 'Copy'}</span>
+            </button>
+          </div>
         </div>
       )}
 

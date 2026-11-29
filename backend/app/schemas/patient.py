@@ -25,3 +25,8 @@ class PatientResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PatientCreateResponse(PatientResponse):
+    """Returned upon patient creation with one-time plaintext access key for authentication."""
+    access_key: Optional[str] = Field(default=None, description="One-time plaintext access key for patient login")

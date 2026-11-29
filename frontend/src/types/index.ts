@@ -2,6 +2,7 @@ export interface Patient {
   id: string;
   name: string;
   created_at: string;
+  access_key?: string;
 }
 
 export interface Medication {

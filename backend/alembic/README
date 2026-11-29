@@ -2,15 +2,21 @@
 
 This directory contains Alembic database migration scripts for Symora.
 
-## Supabase PostgreSQL & Row Level Security (RLS) Notice (SYM-VULN-10)
+## Supabase PostgreSQL & Row Level Security (RLS) Coverage (SYM-VULN-10)
 
-When targeting PostgreSQL / Supabase databases, ensure Row Level Security is enabled on all tables containing Protected Health Information (PHI).
+When targeting PostgreSQL / Supabase databases, Row Level Security is enabled across all 5 relational tables containing Protected Health Information (PHI) and clinical records:
+1. `patients`
+2. `symptoms`
+3. `medications`
+4. `symptom_updates`
+5. `reminders`
 
-Refer to [`docs/SUPABASE_SETUP.md`](../../docs/SUPABASE_SETUP.md) for the complete SQL schema and policies:
-- Enable RLS: `ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;` and `ALTER TABLE public.symptoms ENABLE ROW LEVEL SECURITY;`
-- Revoke public anonymous access: `REVOKE ALL ON TABLE public.patients FROM anon;` and `REVOKE ALL ON TABLE public.symptoms FROM anon;`
-- Apply tenant-isolation policies:
-  - `Patients isolated select`
-  - `Clinicians full access`
-  - `Symptoms isolated select`
-  - `Symptoms authenticated insert`
+### Migration Structure & RLS Application:
+- Individual table creation migrations (`49193c23788f`, `8b9c0d1e2f3a`, `9c0d1e2f3a4b`, `a1b2c3d4e5f6`) enforce `ALTER TABLE public.<table_name> ENABLE ROW LEVEL SECURITY;` immediately upon table creation when running against PostgreSQL.
+- Comprehensive security migration `b2c3d4e5f6a7_enable_rls_all_tables.py`:
+  - Re-verifies RLS enablement across all 5 tables.
+  - Revokes anonymous (`anon`) PostgREST access from all 5 tables (`REVOKE ALL ON TABLE public.<table_name> FROM anon;`).
+  - Establishes granular, non-overlapping RLS policies for `authenticated` users, `clinician`, `admin`, and `service_role` tokens using PostgreSQL-optimized subqueries `(SELECT auth.uid())` and `(SELECT auth.jwt()->>'role')`.
+- All RLS statements are conditionally guarded (`bind.dialect.name == "postgresql"`) to guarantee full compatibility with local SQLite development and test suites.
+
+Refer to [`docs/SUPABASE_SETUP.md`](../../docs/SUPABASE_SETUP.md) for the complete SQL schema, DDL reference, and security architecture details.

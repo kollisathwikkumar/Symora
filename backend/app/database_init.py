@@ -14,18 +14,27 @@ def init_db():
     Base.metadata.create_all(bind=engine)
 
 
+DEV_DEFAULT_PATIENT_KEY = "sym_pk_dev_default_patient_key_2026"
+
+
 def init_default_data(db: Session):
-    """Ensure default patient exists if not existing."""
+    """Ensure default patient exists if not existing, with hashed access key."""
     default_patient_id = uuid.UUID(settings.DEFAULT_PATIENT_ID)
     patient = db.query(Patient).filter(Patient.id == default_patient_id).first()
+    default_key_hash = Patient.hash_access_key(DEV_DEFAULT_PATIENT_KEY)
 
     if not patient:
         patient = Patient(
             id=default_patient_id,
             name=settings.DEFAULT_PATIENT_NAME,
-            created_at=datetime.now(timezone.utc)
+            created_at=datetime.now(timezone.utc),
+            access_key_hash=default_key_hash
         )
         db.add(patient)
+        db.commit()
+        db.refresh(patient)
+    elif not patient.access_key_hash:
+        patient.access_key_hash = default_key_hash
         db.commit()
         db.refresh(patient)
 

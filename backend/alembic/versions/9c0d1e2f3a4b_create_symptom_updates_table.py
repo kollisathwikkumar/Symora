@@ -36,6 +36,10 @@ def upgrade() -> None:
     op.create_index('idx_symptom_updates_symptom_id', 'symptom_updates', ['symptom_id'], unique=False)
     op.create_index('idx_symptom_updates_timestamp', 'symptom_updates', ['timestamp'], unique=False)
 
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        op.execute("ALTER TABLE public.symptom_updates ENABLE ROW LEVEL SECURITY;")
+
 
 def downgrade() -> None:
     op.drop_index('idx_symptom_updates_timestamp', table_name='symptom_updates')
