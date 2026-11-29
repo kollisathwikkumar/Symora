@@ -48,8 +48,8 @@ def get_auth_token(req: TokenRequest):
                 detail=f"Unauthorized privilege escalation: minting '{role}' token requires valid administrator credentials."
             )
 
-    uid = req.user_id or default_patient_uuid
-    patient_id = req.patient_id or default_patient_uuid if role == "patient" else None
+    patient_id = req.patient_id or (default_patient_uuid if role == "patient" else None)
+    uid = req.user_id or patient_id or default_patient_uuid
 
     token = create_access_token(
         user_id=uid,

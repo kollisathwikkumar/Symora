@@ -350,7 +350,7 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         payload.timestamp = new Date(updateTimestamp).toISOString();
       }
 
-      const res = await apiService.addSymptomUpdate(selectedSymptomId, payload);
+      const res = await apiService.addSymptomUpdate(selectedSymptomId, payload, selectedPatientId);
 
       if (res.success) {
         setSuccessMessage(`Health update recorded! Status: ${updateHealthState.toUpperCase()} (Severity: ${updateSeverity}/10).`);

@@ -124,7 +124,7 @@ export const SymptomDetailModal: React.FC<SymptomDetailModalProps> = ({
         medication_dosage: newMedDosage.trim() || undefined,
       };
 
-      const res = await apiService.addSymptomUpdate(symptom.id, payload);
+      const res = await apiService.addSymptomUpdate(symptom.id, payload, symptom.patient_id);
       if (res.success && res.data) {
         const nextUpdates = [...updates, res.data];
         setUpdates(nextUpdates);

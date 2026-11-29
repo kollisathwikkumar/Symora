@@ -44,7 +44,7 @@ export const SymptomHistoryTable: React.FC<SymptomHistoryTableProps> = ({
 
   const handleDeleteSymptom = async (symptomId: string) => {
     try {
-      await apiService.deleteSymptom(symptomId);
+      await apiService.deleteSymptom(symptomId, patientId);
       setSymptoms((prev) => {
         const updated = prev.filter((s) => s.id !== symptomId);
         if (onSymptomsLoaded) onSymptomsLoaded(updated);

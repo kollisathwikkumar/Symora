@@ -10,6 +10,39 @@ import { Patient, DEFAULT_PATIENT_ID } from './types';
 
 type Page = 'landing' | 'dashboard' | 'form' | 'history';
 
+function getStoredPatientId(): string {
+  try {
+    const stored = localStorage.getItem('symora_selected_patient_id');
+    if (stored && stored.trim()) {
+      return stored.trim();
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_PATIENT_ID;
+}
+
+function getStoredPatients(): Patient[] {
+  try {
+    const raw = localStorage.getItem('symora_known_patients');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function saveStoredPatients(patients: Patient[]): void {
+  try {
+    localStorage.setItem('symora_known_patients', JSON.stringify(patients));
+  } catch {
+    // ignore
+  }
+}
+
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Page>(() => {
     const hash = window.location.hash.replace('#', '') as Page;
@@ -20,22 +53,52 @@ export const App: React.FC = () => {
   });
 
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
-  const [selectedPatientId, setSelectedPatientId] = useState<string>(DEFAULT_PATIENT_ID);
-  const [patients, setPatients] = useState<Patient[]>([]);
+  const [selectedPatientId, setSelectedPatientId] = useState<string>(getStoredPatientId);
+  const [patients, setPatients] = useState<Patient[]>(getStoredPatients);
 
-  const loadPatients = async () => {
+  const loadPatients = async (targetId?: string) => {
+    const activeId = targetId || selectedPatientId;
     try {
+      await apiService.ensureAuthToken(activeId);
       const data = await apiService.getPatients();
-      setPatients(data);
+
+      let targetPatient: Patient | null = null;
+      if (activeId) {
+        targetPatient = await apiService.getPatient(activeId).catch(() => null);
+      }
+
+      setPatients((prev) => {
+        const map = new Map<string, Patient>();
+        getStoredPatients().forEach((p) => map.set(p.id, p));
+        prev.forEach((p) => map.set(p.id, p));
+        data.forEach((p) => map.set(p.id, p));
+        if (targetPatient) {
+          map.set(targetPatient.id, targetPatient);
+        }
+        const merged = Array.from(map.values());
+        saveStoredPatients(merged);
+        return merged;
+      });
     } catch (err) {
       console.error('Failed to fetch patients list:', err);
     }
   };
 
+  const handleSelectPatient = async (patientId: string) => {
+    setSelectedPatientId(patientId);
+    try {
+      localStorage.setItem('symora_selected_patient_id', patientId);
+      await apiService.switchPatient(patientId);
+      await loadPatients(patientId);
+    } catch (err) {
+      console.warn('Patient session switch warning:', err);
+    }
+  };
+
   useEffect(() => {
     const initApp = async () => {
-      await apiService.ensureAuthToken();
-      await loadPatients();
+      await apiService.ensureAuthToken(selectedPatientId);
+      await loadPatients(selectedPatientId);
     };
     initApp();
   }, []);
@@ -83,9 +146,9 @@ export const App: React.FC = () => {
         onNavigate={navigate}
         backendOnline={backendOnline}
         selectedPatientId={selectedPatientId}
-        onSelectPatient={setSelectedPatientId}
+        onSelectPatient={handleSelectPatient}
         patients={patients}
-        onRefreshPatients={loadPatients}
+        onRefreshPatients={() => loadPatients(selectedPatientId)}
       />
 
       <main
@@ -100,27 +163,27 @@ export const App: React.FC = () => {
           <DashboardPage
             onNavigate={navigate}
             selectedPatientId={selectedPatientId}
-            onSelectPatient={setSelectedPatientId}
+            onSelectPatient={handleSelectPatient}
             patients={patients}
-            onRefreshPatients={loadPatients}
+            onRefreshPatients={() => loadPatients(selectedPatientId)}
           />
         )}
         {currentPage === 'form' && (
           <SymptomFormPage
             onNavigate={navigate}
             selectedPatientId={selectedPatientId}
-            onSelectPatient={setSelectedPatientId}
+            onSelectPatient={handleSelectPatient}
             patients={patients}
-            onRefreshPatients={loadPatients}
+            onRefreshPatients={() => loadPatients(selectedPatientId)}
           />
         )}
         {currentPage === 'history' && (
           <SymptomHistoryPage
             onNavigate={navigate}
             selectedPatientId={selectedPatientId}
-            onSelectPatient={setSelectedPatientId}
+            onSelectPatient={handleSelectPatient}
             patients={patients}
-            onRefreshPatients={loadPatients}
+            onRefreshPatients={() => loadPatients(selectedPatientId)}
           />
         )}
       </main>
