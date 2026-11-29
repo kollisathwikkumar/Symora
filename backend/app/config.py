@@ -4,6 +4,17 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+from pathlib import Path
+
+_backend_dir = Path(__file__).resolve().parent.parent
+_root_dir = _backend_dir.parent
+_env_files = (
+    str(_backend_dir / ".env"),
+    str(_root_dir / ".env"),
+    ".env",
+)
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Symora Health"
     VERSION: str = "1.0.0"
@@ -63,7 +74,7 @@ class Settings(BaseSettings):
         return v
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=_env_files,
         env_file_encoding="utf-8",
         extra="ignore"
     )

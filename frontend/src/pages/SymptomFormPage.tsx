@@ -302,6 +302,9 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         setSeverity(5);
         setCustomTimestamp('');
         setMedications([]);
+        if (res.data?.id) {
+          setSelectedSymptomId(res.data.id);
+        }
         await fetchPatientSymptoms();
         if (onRefreshPatients) onRefreshPatients();
       }
@@ -358,6 +361,9 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
         setUpdateMedName('');
         setUpdateMedDosage('');
         setUpdateTimestamp('');
+        if (res.data?.id) {
+          setSelectedSymptomId(res.data.id);
+        }
         await fetchPatientSymptoms();
         if (onRefreshPatients) onRefreshPatients();
       }
@@ -491,18 +497,27 @@ export const SymptomFormPage: React.FC<SymptomFormPageProps> = ({
 
       {/* Notifications */}
       {successMessage && (
-        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-neutral-900 border border-emerald-200 dark:border-neutral-700 text-emerald-900 dark:text-white flex items-center justify-between text-xs sm:text-sm shrink-0 shadow-xs">
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs sm:text-sm shrink-0 shadow-xs">
           <div className="flex items-center space-x-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>{successMessage}</span>
+            <span className="font-medium">{successMessage}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSuccessMessage(null)}
-            className="text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center space-x-2 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={() => onNavigate('history')}
+              className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors"
+            >
+              View in History &rarr;
+            </button>
+            <button
+              type="button"
+              onClick={() => setSuccessMessage(null)}
+              className="text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white p-1"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

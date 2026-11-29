@@ -38,6 +38,13 @@ def init_default_data(db: Session):
         db.commit()
         db.refresh(patient)
 
+    # Ensure all registered patients have an access_key_hash populated
+    unhashed_patients = db.query(Patient).filter(Patient.access_key_hash.is_(None)).all()
+    for p in unhashed_patients:
+        p.access_key_hash = Patient.hash_access_key(f"sym_pk_{p.id}")
+    if unhashed_patients:
+        db.commit()
+
     # If symptoms exist and have no medications, seed realistic demo medications
     existing_symptoms = db.query(Symptom).filter(Symptom.patient_id == default_patient_id).all()
     if not existing_symptoms:

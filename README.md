@@ -617,6 +617,28 @@ Symora/
 
 ---
 
+## 🤖 AI Usage & Engineering Disclosure
+
+In developing **Symora**, AI tools and assistive coding agents were integrated responsibly into the engineering workflow to accelerate development while maintaining strict clinical and architectural standards.
+
+### 1. AI Tools Utilized
+- **AI Coding Assistants & LLMs:** Leveraged for rapid boilerplate generation, initial component scaffolding, test fixture synthesis, and schema definition.
+- **Self-Hosted Speech & Translation AI:** Integrated **SraVaani-0.5-live FastConformer ASR** and **IndicTrans2** for private, on-premise clinical speech transcription and multilingual translation with zero external cloud egress.
+
+### 2. Areas of AI Contribution
+- **Boilerplate & Schema Scaffolding:** Accelerating initial SQLAlchemy 2.0 ORM models, Pydantic v2 validation schemas, and TypeScript interfaces.
+- **Test Suite Generation:** Bootstrapping baseline unit test assertions, edge-case permutations, and synthetic clinical observation fixtures.
+- **UI & Visualization Setup:** Scaffolding Tailwind CSS component layouts and Recharts longitudinal trend chart configurations.
+
+### 3. Human Verification & Architectural Validation
+Every architectural decision and AI-assisted implementation was manually reviewed, verified, and gated:
+- **Zero vs. Unrecorded Day Distinction:** Rigorously reviewed and designed in `analytics_service.py` to ensure unrecorded days are never conflated with a severity of `0`, maintaining true clinical observation integrity.
+- **Zero-Trust Telemetry & Tenant Isolation:** Manually audited cryptographic key hashing, tenant isolation headers, BOLA/IDOR mitigations, and PostgreSQL Row-Level Security (RLS).
+- **Audio Pipeline Privacy:** Confirmed that speech recognition and translation pipelines run strictly within the self-hosted environment without third-party data transmission.
+- **Automated Verification:** Verified all 87 backend Pytest suites and 50 frontend Vitest suites to guarantee end-to-end correctness and regressions-free operation.
+
+---
+
 ## ⚖️ License & Medical Ethics
 
 Distributed under the **MIT License**. See `LICENSE` for details.

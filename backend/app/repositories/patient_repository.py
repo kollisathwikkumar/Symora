@@ -7,6 +7,11 @@ from app.models.patient import Patient
 class PatientRepository:
     @staticmethod
     def get_by_id(db: Session, patient_id: uuid.UUID) -> Optional[Patient]:
+        if isinstance(patient_id, str):
+            try:
+                patient_id = uuid.UUID(patient_id)
+            except ValueError:
+                return None
         return db.query(Patient).filter(Patient.id == patient_id).first()
 
     @staticmethod
