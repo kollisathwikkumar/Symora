@@ -905,11 +905,6 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
                   {formatDateTime(selectedReminderForQr.reminder_time)} •{' '}
                   <span className="capitalize">{selectedReminderForQr.frequency.replace('_', ' ')}</span>
                 </p>
-                <p className="text-[11px] text-neutral-500 pt-1">
-                  {qrMode === 'vevent'
-                    ? 'Offline iCalendar event (VEVENT). Opens directly in your phone Calendar / Reminder app without Chrome.'
-                    : 'Universal Calendar link. Opens Google Calendar app on iOS & Android with details pre-filled.'}
-                </p>
               </div>
             </div>
 
