@@ -41,6 +41,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
   const [selectedReminderForQr, setSelectedReminderForQr] = useState<Reminder | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [qrModalOpen, setQrModalOpen] = useState<boolean>(false);
+  const [qrMode, setQrMode] = useState<'vevent' | 'gcal'>('vevent');
 
   // Scanner Modal State
   const [scannerOpen, setScannerOpen] = useState<boolean>(false);
@@ -116,24 +117,103 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
     return () => window.removeEventListener('hashchange', handleUrlParams);
   }, [selectedPatientId]);
 
-  // Generate QR Code data URL for a reminder
-  const generateQrForReminder = async (reminder: Reminder) => {
-    const origin = window.location.origin;
-    const pathname = window.location.pathname;
-    const encodedParams = new URLSearchParams({
-      action: 'set_reminder',
-      medicine: reminder.medicine_name,
-      dosage: reminder.dosage || '',
-      time: reminder.reminder_time,
-      frequency: reminder.frequency,
-      instructions: reminder.instructions || '',
-      patient_id: selectedPatientId,
-    }).toString();
+  const toIcsUtcDate = (iso: string, addMinutes = 0): string => {
+    const d = new Date(iso);
+    if (addMinutes) d.setMinutes(d.getMinutes() + addMinutes);
+    return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  };
 
-    const deepLinkUrl = `${origin}${pathname}#reminders?${encodedParams}`;
+  const escapeIcsText = (str: string): string =>
+    str.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+  const buildVEventPayload = (reminder: Reminder): string => {
+    const dtStart = toIcsUtcDate(reminder.reminder_time);
+    const dtEnd = toIcsUtcDate(reminder.reminder_time, 15);
+    const dtStamp = toIcsUtcDate(new Date().toISOString());
+    const summary = escapeIcsText(
+      `Medication: ${reminder.medicine_name}${reminder.dosage ? ` (${reminder.dosage})` : ''}`
+    );
+    const descParts = [`Take ${reminder.medicine_name}`];
+    if (reminder.dosage) descParts.push(`Dosage: ${reminder.dosage}`);
+    if (reminder.instructions) descParts.push(`Instructions: ${reminder.instructions}`);
+    const description = escapeIcsText(descParts.join('. '));
+
+    let rrule = '';
+    const freq = reminder.frequency.toLowerCase();
+    if (freq.includes('daily') || freq === 'morning_evening') {
+      rrule = '\r\nRRULE:FREQ=DAILY';
+    } else if (freq.includes('weekly')) {
+      rrule = '\r\nRRULE:FREQ=WEEKLY';
+    }
+
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Symora Health//Medication Reminder//EN',
+      'BEGIN:VEVENT',
+      `UID:${reminder.id}@symora.health`,
+      `DTSTAMP:${dtStamp}`,
+      `DTSTART:${dtStart}`,
+      `DTEND:${dtEnd}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${description}${rrule}`,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT0M',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:Time to take ${escapeIcsText(reminder.medicine_name)}`,
+      'END:VALARM',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+  };
+
+  const buildGoogleCalendarUrl = (reminder: Reminder): string => {
+    const dtStart = toIcsUtcDate(reminder.reminder_time);
+    const dtEnd = toIcsUtcDate(reminder.reminder_time, 15);
+    const title = `Take ${reminder.medicine_name}${reminder.dosage ? ` (${reminder.dosage})` : ''}`;
+    const detailsParts = [`Medicine: ${reminder.medicine_name}`];
+    if (reminder.dosage) detailsParts.push(`Dosage: ${reminder.dosage}`);
+    detailsParts.push(`Frequency: ${reminder.frequency.replace('_', ' ')}`);
+    if (reminder.instructions) detailsParts.push(`Instructions: ${reminder.instructions}`);
+
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: title,
+      dates: `${dtStart}/${dtEnd}`,
+      details: detailsParts.join('\n'),
+    });
+
+    const freq = reminder.frequency.toLowerCase();
+    if (freq.includes('daily') || freq === 'morning_evening') {
+      params.set('recur', 'RRULE:FREQ=DAILY');
+    } else if (freq.includes('weekly')) {
+      params.set('recur', 'RRULE:FREQ=WEEKLY');
+    }
+
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  };
+
+  const handleDownloadIcs = (reminder: Reminder) => {
+    const icsContent = buildVEventPayload(reminder);
+    const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reminder-${reminder.medicine_name.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Generate QR Code data URL for a reminder
+  const generateQrForReminder = async (reminder: Reminder, modeOverride?: 'vevent' | 'gcal') => {
+    const activeMode = modeOverride || qrMode;
+    const payload =
+      activeMode === 'vevent' ? buildVEventPayload(reminder) : buildGoogleCalendarUrl(reminder);
 
     try {
-      const dataUrl = await QRCode.toDataURL(deepLinkUrl, {
+      const dataUrl = await QRCode.toDataURL(payload, {
         width: 320,
         margin: 2,
         color: {
@@ -143,6 +223,7 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
       });
       setQrDataUrl(dataUrl);
       setSelectedReminderForQr(reminder);
+      if (modeOverride) setQrMode(modeOverride);
       setQrModalOpen(true);
     } catch (err) {
       console.error('Failed to generate QR Code:', err);
@@ -293,7 +374,88 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
       }
     }
 
-    // 2. Try JSON format
+    // 2. Try Google Calendar Universal Link format
+    if (!parsedPayload && rawCode.includes('calendar.google.com/calendar/render')) {
+      try {
+        const urlObj = new URL(rawCode);
+        const text = urlObj.searchParams.get('text') || '';
+        const dates = urlObj.searchParams.get('dates') || '';
+        const details = urlObj.searchParams.get('details') || '';
+        const recur = urlObj.searchParams.get('recur') || '';
+
+        const medMatch = text.match(/^(?:Take\s+|Medication:\s*)?([^(]+?)(?:\s*\(([^)]+)\))?$/i);
+        const medName = medMatch ? medMatch[1].trim() : text.trim();
+        const dosageVal = medMatch && medMatch[2] ? medMatch[2].trim() : undefined;
+
+        let isoTime = new Date().toISOString();
+        const startStr = dates.split('/')[0];
+        if (startStr && /^\d{8}T\d{6}Z$/.test(startStr)) {
+          isoTime = `${startStr.slice(0, 4)}-${startStr.slice(4, 6)}-${startStr.slice(6, 8)}T${startStr.slice(9, 11)}:${startStr.slice(11, 13)}:${startStr.slice(13, 15)}Z`;
+        }
+
+        let freq = 'once';
+        if (recur.includes('DAILY')) freq = 'daily';
+        else if (recur.includes('WEEKLY')) freq = 'weekly';
+
+        if (medName) {
+          parsedPayload = {
+            patient_id: selectedPatientId,
+            medicine_name: medName,
+            dosage: dosageVal,
+            reminder_time: isoTime,
+            frequency: freq,
+            instructions: details || undefined,
+            is_active: true,
+          };
+        }
+      } catch {
+        // ignore URL error
+      }
+    }
+
+    // 3. Try iCalendar (VCALENDAR / VEVENT) format
+    if (!parsedPayload && rawCode.includes('BEGIN:VEVENT')) {
+      try {
+        const summaryLine = rawCode.match(/^SUMMARY:(.+)$/m)?.[1]?.trim() || '';
+        const dtStartLine = rawCode.match(/^DTSTART(?:;[^:]*)?:(\d{8}T\d{6}Z?)$/m)?.[1]?.trim() || '';
+        const descLine = rawCode.match(/^DESCRIPTION:(.+)$/m)?.[1]?.trim() || '';
+        const rruleLine = rawCode.match(/^RRULE:(.+)$/m)?.[1]?.trim() || '';
+
+        const unescapeIcs = (s: string) =>
+          s.replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
+
+        const cleanSummary = unescapeIcs(summaryLine);
+        const medMatch = cleanSummary.match(/^(?:Medication:\s*|Take\s+)?([^(]+?)(?:\s*\(([^)]+)\))?$/i);
+        const medName = medMatch ? medMatch[1].trim() : cleanSummary;
+        const dosageVal = medMatch && medMatch[2] ? medMatch[2].trim() : undefined;
+
+        let isoTime = new Date().toISOString();
+        if (dtStartLine && dtStartLine.length >= 15) {
+          const z = dtStartLine.endsWith('Z') ? 'Z' : '';
+          isoTime = `${dtStartLine.slice(0, 4)}-${dtStartLine.slice(4, 6)}-${dtStartLine.slice(6, 8)}T${dtStartLine.slice(9, 11)}:${dtStartLine.slice(11, 13)}:${dtStartLine.slice(13, 15)}${z}`;
+        }
+
+        let freq = 'once';
+        if (rruleLine.includes('DAILY')) freq = 'daily';
+        else if (rruleLine.includes('WEEKLY')) freq = 'weekly';
+
+        if (medName) {
+          parsedPayload = {
+            patient_id: selectedPatientId,
+            medicine_name: medName,
+            dosage: dosageVal,
+            reminder_time: isoTime,
+            frequency: freq,
+            instructions: descLine ? unescapeIcs(descLine) : undefined,
+            is_active: true,
+          };
+        }
+      } catch {
+        // ignore VEVENT parse error
+      }
+    }
+
+    // 4. Try JSON format
     if (!parsedPayload) {
       try {
         const obj = JSON.parse(rawCode);
@@ -644,14 +806,14 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
                         QR Code
                       </button>
 
-                      <a
-                        href={apiService.getReminderIcsUrl(rem.id)}
-                        download={`reminder-${rem.medicine_name.toLowerCase()}.ics`}
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadIcs(rem)}
                         className="rounded-lg bg-neutral-800 hover:bg-neutral-700 text-white font-semibold text-xs px-2.5 py-1.5 transition-colors"
                         title="Download calendar event file (.ics)"
                       >
                         Calendar (.ics)
-                      </a>
+                      </button>
 
                       <button
                         type="button"
@@ -697,6 +859,32 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
               </button>
             </div>
 
+            {/* QR Target Mode Switcher */}
+            <div className="grid grid-cols-2 gap-1.5 bg-neutral-900 p-1 rounded-xl border border-neutral-800">
+              <button
+                type="button"
+                onClick={() => generateQrForReminder(selectedReminderForQr, 'vevent')}
+                className={`text-xs font-semibold py-1.5 rounded-lg transition-colors ${
+                  qrMode === 'vevent'
+                    ? 'bg-white text-black'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                Device Calendar
+              </button>
+              <button
+                type="button"
+                onClick={() => generateQrForReminder(selectedReminderForQr, 'gcal')}
+                className={`text-xs font-semibold py-1.5 rounded-lg transition-colors ${
+                  qrMode === 'gcal'
+                    ? 'bg-white text-black'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                Calendar App Link
+              </button>
+            </div>
+
             <div className="flex flex-col items-center justify-center space-y-3">
               <div className="bg-white p-3 rounded-xl shadow-inner">
                 {qrDataUrl && (
@@ -718,7 +906,9 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
                   <span className="capitalize">{selectedReminderForQr.frequency.replace('_', ' ')}</span>
                 </p>
                 <p className="text-[11px] text-neutral-500 pt-1">
-                  Scan this code with any phone camera to automatically open and set this reminder.
+                  {qrMode === 'vevent'
+                    ? 'Offline iCalendar event (VEVENT). Opens directly in your phone Calendar / Reminder app without Chrome.'
+                    : 'Universal Calendar link. Opens Google Calendar app on iOS & Android with details pre-filled.'}
                 </p>
               </div>
             </div>
@@ -732,13 +922,13 @@ export const RemindersPage: React.FC<RemindersPageProps> = ({
                 Download QR Code Image
               </a>
 
-              <a
-                href={apiService.getReminderIcsUrl(selectedReminderForQr.id)}
-                download={`reminder-${selectedReminderForQr.medicine_name.toLowerCase()}.ics`}
+              <button
+                type="button"
+                onClick={() => handleDownloadIcs(selectedReminderForQr)}
                 className="w-full text-center rounded-xl bg-neutral-900 border border-neutral-800 text-white font-semibold text-xs py-2 hover:bg-neutral-800 transition-colors"
               >
                 Add to Apple / Google Calendar (.ics)
-              </a>
+              </button>
             </div>
           </div>
         </div>
