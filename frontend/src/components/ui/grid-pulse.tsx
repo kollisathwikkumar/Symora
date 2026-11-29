@@ -28,12 +28,9 @@ export type GridPulseProps = Omit<
 const HUE_TOP = 60;
 const HUE_SPAN = 270;
 /**
- * Each cell takes one of these lightnesses, so a sweep reads as a field of
- * tints rather than one flat colour. On a dark ground the pale end of the
- * ladder would fade through grey, so it starts deeper there.
+ * Each cell takes one of these lightnesses on a dark ground.
  */
-const TINTS = [88, 80, 72, 64, 56];
-const TINTS_DARK = [72, 65, 58, 51, 44];
+const TINTS = [72, 65, 58, 51, 44];
 /** How faint a cell goes right behind a line of text. */
 const FAINT = 0.13;
 /** How many cells it takes to come back up to full strength. */
@@ -93,24 +90,8 @@ export function GridPulse({
     let width = 0;
     let height = 0;
     let clear: DOMRect[] = [];
-    let tints = TINTS;
+    const tints = TINTS;
     const cells = new Map<string, Cell>();
-
-    // Light or dark ground, read from the text colour the grid inherits,
-    // so it follows any theme switch: a class, an attribute or the system.
-    // Resolved through a pixel, since computed colours may be oklch.
-    const probe = document.createElement("canvas").getContext("2d", {
-      willReadFrequently: true,
-    });
-    const readTheme = () => {
-      if (!probe) return;
-      probe.clearRect(0, 0, 1, 1);
-      probe.fillStyle = getComputedStyle(el).color;
-      probe.fillRect(0, 0, 1, 1);
-      const [r, g, b] = probe.getImageData(0, 0, 1, 1).data;
-      const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
-      tints = light ? TINTS_DARK : TINTS;
-    };
 
     // Protect the lines of text, not the boxes that hold them: a paragraph
     // set to a measure keeps that width on its short last line too, and the
@@ -146,7 +127,6 @@ export function GridPulse({
       paper.width = Math.round(width * dpr);
       paper.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      readTheme();
       measureText();
       wake();
     };
@@ -297,13 +277,6 @@ export function GridPulse({
       subtree: true,
       characterData: true,
     });
-    const theme = new MutationObserver(readTheme);
-    theme.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "style", "data-theme"],
-    });
-    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
-    scheme.addEventListener("change", readTheme);
     measure();
     // Lines of text move once the web fonts arrive.
     document.fonts?.ready.then(measureText).catch(() => {});
@@ -314,8 +287,6 @@ export function GridPulse({
       resize.disconnect();
       copy.disconnect();
       cancelAnimationFrame(recheck);
-      theme.disconnect();
-      scheme.removeEventListener("change", readTheme);
       cancelAnimationFrame(frame);
       cancelAnimationFrame(pending);
       clearTimeout(beat);

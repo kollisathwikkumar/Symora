@@ -12,14 +12,12 @@ import { LiquidMetalButton } from '@/components/ui/liquid-metal-button';
 import { Button } from '@/components/ui/button';
 import { SymoraWordmark } from '@/components/SymoraWordmark';
 import { ScrollGradientReveal } from '@/components/ui/scroll-gradient-reveal';
-import { useTheme } from '@/context/ThemeContext';
 
 export interface AboutPageProps {
   onNavigate?: (page: 'landing' | 'dashboard' | 'form' | 'history') => void;
 }
 
 export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
-  const { isDark } = useTheme();
   const { scrollY } = useScroll();
 
   // Smooth compositor-driven parallax & fade-out for hero elements as user scrolls up
@@ -36,25 +34,20 @@ export const LandingPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-white dark:bg-black text-neutral-900 dark:text-white overflow-x-hidden font-outfit transition-colors duration-200">
+    <div className="relative min-h-screen w-full bg-black text-white overflow-x-hidden font-outfit">
       
       {/* ---------------- SEAMLESS FULL-PAGE FIXED GRADIENT REVEAL BACKDROP ---------------- */}
       <ScrollGradientReveal
-        key={isDark ? 'dark' : 'light'}
         fixed={true}
         scrollLength={1.2}
-        beforeColor={isDark ? "#000000" : "#ffffff"}
-        gradientColors={
-          isDark
-            ? ["#020617", "#06162d", "#0c2850", "#0284c7", "#38bdf8", "#0284c7", "#082144", "#040f20"]
-            : ["#f0fdf4", "#e0f2fe", "#bae6fd", "#7dd3fc", "#38bdf8", "#0284c7", "#bae6fd", "#f8fafc"]
-        }
-        afterColor={isDark ? "#030712" : "#ffffff"}
+        beforeColor="#000000"
+        gradientColors={["#020617", "#06162d", "#0c2850", "#0284c7", "#38bdf8", "#0284c7", "#082144", "#040f20"]}
+        afterColor="#030712"
         waveHeight={0.45}
         waveWidth={0.95}
         waveCenter={0.5}
         softness={0.65}
-        grain={isDark ? 4 : 2}
+        grain={4}
         smoothness={0.12}
       />
 

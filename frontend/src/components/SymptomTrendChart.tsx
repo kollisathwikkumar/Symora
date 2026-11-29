@@ -10,7 +10,6 @@ import {
 } from 'recharts';
 import { apiService } from '../services/api';
 import { PatientAnalytics } from '../types';
-import { useTheme } from '../context/ThemeContext';
 
 interface SymptomTrendChartProps {
   patientId: string;
@@ -63,14 +62,13 @@ export const SymptomTrendChart: React.FC<SymptomTrendChartProps> = ({
     }
   };
 
-  const { isDark } = useTheme();
   const chartData = analytics?.daily_averages || [];
 
-  const gridStroke = isDark ? '#262626' : '#e5e5e5';
-  const axisStroke = isDark ? '#737373' : '#a3a3a3';
-  const lineStroke = isDark ? '#ffffff' : '#0284c7';
-  const dotFill = isDark ? '#ffffff' : '#0284c7';
-  const dotStroke = isDark ? '#0a0a0a' : '#ffffff';
+  const gridStroke = '#262626';
+  const axisStroke = '#737373';
+  const lineStroke = '#ffffff';
+  const dotFill = '#ffffff';
+  const dotStroke = '#0a0a0a';
 
   return (
     <div className={`flex flex-col bg-white dark:bg-neutral-900/80 rounded-2xl p-5 sm:p-6 border border-neutral-200 dark:border-neutral-800 shadow-sm text-neutral-900 dark:text-white transition-colors duration-200 ${className}`}>
