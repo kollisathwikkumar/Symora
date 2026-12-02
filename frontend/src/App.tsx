@@ -23,22 +23,9 @@ function getStoredPatientId(): string {
   return DEFAULT_PATIENT_ID;
 }
 
-function getStoredPatients(): Patient[] {
+function clearCachedPatientList(): void {
   try {
-    const raw = localStorage.getItem('symora_known_patients');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch {
-    // ignore
-  }
-  return [];
-}
-
-function saveStoredPatients(patients: Patient[]): void {
-  try {
-    localStorage.setItem('symora_known_patients', JSON.stringify(patients));
+    localStorage.removeItem('symora_known_patients');
   } catch {
     // ignore
   }
@@ -55,41 +42,61 @@ export const App: React.FC = () => {
 
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState<string>(getStoredPatientId);
-  const [patients, setPatients] = useState<Patient[]>(getStoredPatients);
+  const [patients, setPatients] = useState<Patient[]>([]);
 
   const loadPatients = async (targetId?: string) => {
     const activeId = targetId || selectedPatientId;
     try {
-      await apiService.ensureAuthToken(activeId);
+      // Strictly clear any stale cross-patient cache from localStorage
+      clearCachedPatientList();
+      const token = await apiService.ensureAuthToken(activeId);
+      if (!token) {
+        return;
+      }
+
       const data = await apiService.getPatients();
 
+      // Enforce strict tenant isolation: patients state must come exclusively from backend
+      if (!apiService.isClinicianOrAdmin()) {
+        setPatients(data);
+        if (data.length > 0 && !data.some((p) => p.id.toLowerCase() === activeId.toLowerCase())) {
+          const boundId = data[0].id;
+          setSelectedPatientId(boundId);
+          try {
+            localStorage.setItem('symora_selected_patient_id', boundId);
+          } catch {
+            // ignore
+          }
+        }
+        return;
+      }
+
+      // Clinicians/admins can inspect all patients returned by backend
       let targetPatient: Patient | null = null;
-      if (activeId) {
+      if (activeId && !data.some((p) => p.id.toLowerCase() === activeId.toLowerCase())) {
         targetPatient = await apiService.getPatient(activeId).catch(() => null);
       }
 
-      setPatients((prev) => {
-        const map = new Map<string, Patient>();
-        getStoredPatients().forEach((p) => map.set(p.id, p));
-        prev.forEach((p) => map.set(p.id, p));
-        data.forEach((p) => map.set(p.id, p));
-        if (targetPatient) {
-          map.set(targetPatient.id, targetPatient);
-        }
-        const merged = Array.from(map.values());
-        saveStoredPatients(merged);
-        return merged;
-      });
+      const map = new Map<string, Patient>();
+      data.forEach((p) => map.set(p.id, p));
+      if (targetPatient) {
+        map.set(targetPatient.id, targetPatient);
+      }
+      setPatients(Array.from(map.values()));
     } catch (err) {
       console.error('Failed to fetch patients list:', err);
     }
   };
 
   const handleSelectPatient = async (patientId: string) => {
-    setSelectedPatientId(patientId);
     try {
+      const token = await apiService.switchPatient(patientId);
+      if (!token && !apiService.isClinicianOrAdmin()) {
+        console.warn(`Unauthorized patient switch blocked for patient '${patientId}'.`);
+        return;
+      }
+      setSelectedPatientId(patientId);
       localStorage.setItem('symora_selected_patient_id', patientId);
-      await apiService.switchPatient(patientId);
       await loadPatients(patientId);
     } catch (err) {
       console.warn('Patient session switch warning:', err);
@@ -98,8 +105,37 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const initApp = async () => {
-      await apiService.ensureAuthToken(selectedPatientId);
-      await loadPatients(selectedPatientId);
+      clearCachedPatientList();
+      const existingToken = apiService.getAuthToken();
+      let initialId = selectedPatientId;
+
+      if (existingToken && !apiService.isClinicianOrAdmin()) {
+        const boundPatientId = apiService.getTokenPatientId();
+        if (boundPatientId && boundPatientId !== initialId.toLowerCase()) {
+          initialId = boundPatientId;
+          setSelectedPatientId(boundPatientId);
+          try {
+            localStorage.setItem('symora_selected_patient_id', boundPatientId);
+          } catch {
+            // ignore
+          }
+        }
+      }
+
+      const token = await apiService.ensureAuthToken(initialId);
+      if (!token && initialId !== DEFAULT_PATIENT_ID) {
+        // Selected patient could not be authenticated in this session; reset to default sandbox patient
+        initialId = DEFAULT_PATIENT_ID;
+        setSelectedPatientId(DEFAULT_PATIENT_ID);
+        try {
+          localStorage.setItem('symora_selected_patient_id', DEFAULT_PATIENT_ID);
+        } catch {
+          // ignore
+        }
+        await apiService.ensureAuthToken(DEFAULT_PATIENT_ID);
+      }
+
+      await loadPatients(initialId);
     };
     initApp();
   }, []);

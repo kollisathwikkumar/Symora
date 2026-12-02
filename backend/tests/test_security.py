@@ -268,6 +268,28 @@ class TestDeepSecurityRemediations:
         assert res.status_code == status.HTTP_401_UNAUTHORIZED
         assert "Patient authentication failed" in res.json()["detail"]
 
+    def test_predictable_uuid_patient_key_rejected(self, unauthed_client, db_session):
+        """Tenant Isolation: Predictable sym_pk_<uuid> key must NOT bypass access_key verification even in dev."""
+        raw_key = Patient.generate_access_key()
+        patient = Patient(
+            id=uuid.uuid4(),
+            name="Carol Isolated",
+            access_key_hash=Patient.hash_access_key(raw_key)
+        )
+        db_session.add(patient)
+        db_session.commit()
+
+        res = unauthed_client.post(
+            "/api/auth/token",
+            json={
+                "role": "patient",
+                "patient_id": str(patient.id),
+                "patient_key": f"sym_pk_{patient.id}"
+            }
+        )
+        assert res.status_code == status.HTTP_401_UNAUTHORIZED
+        assert "Patient authentication failed" in res.json()["detail"]
+
     def test_clinician_delegated_patient_token_minting(self, unauthed_client, test_patient):
         """Clinician Delegation: Clinicians with admin_key can mint tokens for any patient."""
         res = unauthed_client.post(

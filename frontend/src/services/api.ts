@@ -127,13 +127,22 @@ async function fetchWithAuth<T>(
   const headers = getHeaders(customHeaders);
   let res = await fetch(url, { ...options, headers });
 
-  // If 403 Forbidden or 401 Unauthorized occurs and targetPatientId was given, refresh token and retry once
+  // If 403 Forbidden or 401 Unauthorized occurs and targetPatientId was given,
+  // refresh token ONLY if authorized for that patient (e.g. default sandbox or stored key).
   if ((res.status === 403 || res.status === 401) && targetPatientId) {
-    console.warn(`Auth challenge (${res.status}) on ${url}. Refreshing session token for patient '${targetPatientId}'...`);
-    const refreshedToken = await apiService.requestToken('patient', targetPatientId);
-    if (refreshedToken) {
-      const retryHeaders = getHeaders(customHeaders);
-      res = await fetch(url, { ...options, headers: retryHeaders });
+    const existing = getAuthToken();
+    const tokenPatientId = existing ? parseJwtPatientId(existing) : null;
+    const isSameOrHasKey =
+      (tokenPatientId && tokenPatientId === targetPatientId.toLowerCase()) ||
+      Boolean(getStoredPatientKey(targetPatientId));
+
+    if (isSameOrHasKey) {
+      console.warn(`Auth challenge (${res.status}) on ${url}. Refreshing session token for patient '${targetPatientId}'...`);
+      const refreshedToken = await apiService.requestToken('patient', targetPatientId);
+      if (refreshedToken) {
+        const retryHeaders = getHeaders(customHeaders);
+        res = await fetch(url, { ...options, headers: retryHeaders });
+      }
     }
   }
 
@@ -202,13 +211,10 @@ export const apiService = {
     patientKey?: string
   ): Promise<string> {
     try {
-      const devAdminKey = (import.meta as any).env?.VITE_ADMIN_API_KEY || 'symora-dev-clinician-secret-token-2026';
-      const key = patientKey || (patientId ? (getStoredPatientKey(patientId) || `sym_pk_${patientId}`) : undefined);
+      const key = patientKey || (patientId ? getStoredPatientKey(patientId) : undefined);
       const payload: Record<string, any> = { role, patient_id: patientId };
       if (key) {
         payload.patient_key = key;
-      } else if (devAdminKey) {
-        payload.admin_key = devAdminKey;
       }
       const res = await fetch(`${API_BASE}/auth/token`, {
         method: 'POST',
@@ -221,25 +227,16 @@ export const apiService = {
           this.setAuthToken(data.access_token, data.role);
           return data.access_token;
         }
-      } else if (res.status === 401 && !payload.admin_key && devAdminKey) {
-        // Fallback retry with clinician delegation credentials
-        const retryRes = await fetch(`${API_BASE}/auth/token`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...payload, admin_key: devAdminKey }),
-        });
-        if (retryRes.ok) {
-          const data = await retryRes.json();
-          if (data?.access_token) {
-            this.setAuthToken(data.access_token, data.role);
-            return data.access_token;
-          }
-        }
       }
     } catch (err) {
       console.warn('Failed to dynamically request session token:', err);
     }
     return '';
+  },
+
+  getTokenPatientId(): string | null {
+    const existing = getAuthToken();
+    return existing ? parseJwtPatientId(existing) : null;
   },
 
   async ensureAuthToken(targetPatientId?: string, patientKey?: string): Promise<string> {

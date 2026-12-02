@@ -139,6 +139,24 @@ describe('API Service and Auth Helpers', () => {
       expect(res).toBe(token2);
       expect(apiService.getAuthToken()).toBe(token2);
     });
+
+    it('never sends hardcoded admin_key or predictable sym_pk_<id> when requesting patient token without key', async () => {
+      const targetPatientId = '22222222-2222-2222-2222-222222222222';
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ detail: 'Patient identity verification required' }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const res = await apiService.requestToken('patient', targetPatientId);
+      expect(res).toBe('');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const sentBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(sentBody).toEqual({ role: 'patient', patient_id: targetPatientId });
+      expect(sentBody.admin_key).toBeUndefined();
+      expect(sentBody.patient_key).toBeUndefined();
+    });
   });
 
   describe('API Requests & Error Handling', () => {

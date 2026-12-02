@@ -38,10 +38,10 @@ def init_default_data(db: Session):
         db.commit()
         db.refresh(patient)
 
-    # Ensure all registered patients have an access_key_hash populated
+    # Ensure all registered patients have a cryptographically random access_key_hash populated
     unhashed_patients = db.query(Patient).filter(Patient.access_key_hash.is_(None)).all()
     for p in unhashed_patients:
-        p.access_key_hash = Patient.hash_access_key(f"sym_pk_{p.id}")
+        p.access_key_hash = Patient.hash_access_key(Patient.generate_access_key())
     if unhashed_patients:
         db.commit()
 
